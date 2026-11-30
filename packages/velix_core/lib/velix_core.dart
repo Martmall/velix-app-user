@@ -61,3 +61,4 @@ export 'shared_components/modals/auth_gate_modal.dart';
 export 'shared_components/modals/legal_terms_modal.dart';
 export 'shared_components/payments/flutterwave_checkout_screen.dart';
 export 'shared_components/ticket/claim_ticket.dart';
+export 'shared_components/time/countdown.dart';

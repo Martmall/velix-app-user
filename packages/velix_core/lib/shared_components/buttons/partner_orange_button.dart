@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:velix_core/theme/velix_palette.dart';
+
 class PartnerOrangeButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -25,7 +26,8 @@ class PartnerOrangeButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: VelixPalette.copper, // Solid Orange/Terracotta accent matching design
+          backgroundColor: VelixPalette
+              .copper, // Solid Orange/Terracotta accent matching design
           disabledBackgroundColor: VelixPalette.copper.withValues(alpha: 0.5),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(borderRadius),
@@ -44,12 +46,19 @@ class PartnerOrangeButton extends StatelessWidget {
             : Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: VelixPalette.paper,
+                  // Shrinks a long label (narrow phones, large system text) instead of overflowing.
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: VelixPalette.paper,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),

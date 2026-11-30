@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -244,7 +242,7 @@ class _StatusBanner extends StatelessWidget {
     final b = booking;
     switch (b.status) {
       case BookingStatus.awaitingPartner:
-        return _Countdown(
+        return Countdown(
           until: b.partnerRespondBy,
           onDone: onDeadlinePassed,
           builder: (left) => VelixBanner(
@@ -253,11 +251,11 @@ class _StatusBanner extends StatelessWidget {
             title: 'Waiting for the partner',
             body: left == null
                 ? "We've asked the partner to confirm this car for your dates. You won't be charged until they do."
-                : "They have ${_long(left)} to accept. You won't be charged until they do.",
+                : "They have ${formatDuration(left)} to accept. You won't be charged until they do.",
           ),
         );
       case BookingStatus.awaitingPayment:
-        return _Countdown(
+        return Countdown(
           until: b.paymentDueAt,
           onDone: onDeadlinePassed,
           builder: (left) => VelixBanner(
@@ -273,7 +271,7 @@ class _StatusBanner extends StatelessWidget {
                     _clock(left),
                     style: VelixTypography.number(Theme.of(context).textTheme.titleMedium!, weight: FontWeight.w700)
                         .copyWith(color: VelixColors.of(context).onWarningContainer),
-                    semanticsLabel: '${_long(left)} left to pay',
+                    semanticsLabel: '${formatDuration(left)} left to pay',
                   ),
           ),
         );
@@ -318,59 +316,6 @@ class _StatusBanner extends StatelessWidget {
     return d.inHours > 0 ? '${d.inHours}:$m:$s' : '$m:$s';
   }
 
-  static String _long(Duration d) {
-    if (d.inHours >= 1) return '${d.inHours}h ${d.inMinutes.remainder(60)}m';
-    if (d.inMinutes >= 1) return '${d.inMinutes} min';
-    return 'less than a minute';
-  }
-}
-
-/// Rebuilds every second with the time left until [until] (null if there's no deadline), and
-/// calls [onDone] once when it reaches zero so the screen fetches the server's new state.
-class _Countdown extends StatefulWidget {
-  final DateTime? until;
-  final VoidCallback onDone;
-  final Widget Function(Duration? left) builder;
-  const _Countdown({required this.until, required this.onDone, required this.builder});
-
-  @override
-  State<_Countdown> createState() => _CountdownState();
-}
-
-class _CountdownState extends State<_Countdown> {
-  Timer? _timer;
-  bool _fired = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
-  }
-
-  @override
-  void didUpdateWidget(_Countdown old) {
-    super.didUpdateWidget(old);
-    if (old.until != widget.until) _fired = false;
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final until = widget.until;
-    if (until == null) return widget.builder(null);
-    var left = until.difference(DateTime.now());
-    if (left.isNegative) left = Duration.zero;
-    if (left == Duration.zero && !_fired) {
-      _fired = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) => widget.onDone());
-    }
-    return widget.builder(left);
-  }
 }
 
 /// The claim ticket: the car, the booking number, the facts and the frozen price.
