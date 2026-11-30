@@ -58,7 +58,13 @@ final GoRouter userAppRouter = GoRouter(
     GoRoute(path: AppRoutes.bookingDateLocation, builder: (context, state) => const BookingDateLocationScreen()),
     GoRoute(path: AppRoutes.bookingSummary, builder: (context, state) => const BookingSummaryScreen()),
     GoRoute(path: AppRoutes.bookingConfirmation, builder: (context, state) => const BookingConfirmationScreen()),
-    GoRoute(path: AppRoutes.bookingDetail, builder: (context, state) => UserBookingDetailScreen(booking: state.extra as BookingModel?)),
+    GoRoute(
+      path: '${AppRoutes.bookingDetail}/:id',
+      builder: (context, state) => UserBookingDetailScreen(
+        bookingId: state.pathParameters['id']!,
+        initial: state.extra is BookingModel ? state.extra as BookingModel : null,
+      ),
+    ),
     
     GoRoute(path: AppRoutes.tripUpdates, builder: (context, state) => const TripUpdatesScreen()),
     GoRoute(path: AppRoutes.vehicleAccess, builder: (context, state) => const VehicleAccessScreen()),

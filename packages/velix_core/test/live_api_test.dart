@@ -54,7 +54,7 @@ void main() {
     final start = DateTime.now().add(const Duration(days: 30, hours: 1));
     final end = start.add(const Duration(days: 2));
     final booking = await bookings.createBooking(car: car, pickupAt: start, dropoffAt: end, notes: 'live test');
-    expect(booking.status, BookingStatus.pending);
+    expect(booking.status, anyOf(BookingStatus.awaitingPartner, BookingStatus.awaitingPayment));
     expect(booking.carName, car.name, reason: 'vehicle join');
     expect(
       booking.totalPrice,

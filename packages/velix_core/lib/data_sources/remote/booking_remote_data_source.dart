@@ -33,7 +33,7 @@ class BookingRemoteDataSource {
     final bookings = <BookingModel>[];
     for (var page = 1; page <= 5; page++) {
       final response = await _apiClient.get('/bookings', queryParameters: {
-        if (status != null) 'status': status.name.toUpperCase(),
+        if (status != null) 'status': status.apiName,
         'per_page': 100,
         'page': page,
       });
@@ -49,7 +49,8 @@ class BookingRemoteDataSource {
     return (await _withVehicles([BookingModel.fromJson(ApiClient.objectFrom(response.data))])).first;
   }
 
-  /// Creates a PENDING booking. The server computes the price (subtotal + fee + tax) and checks
+  /// Creates a booking request (waiting for the partner, or waiting for payment when partners
+  /// auto-confirm). The server computes the price (subtotal + fee + tax) and checks
   /// availability; the returned booking carries the authoritative totals.
   Future<BookingModel> createBooking({
     required String vehicleId,
@@ -80,6 +81,12 @@ class BookingRemoteDataSource {
 
   Future<BookingModel> rejectBooking(String id, {String? reason}) =>
       _transition(id, 'reject', {if (reason != null) 'reason': reason});
+
+  /// What cancelling now would refund (GET /bookings/:id/cancellation-quote).
+  Future<CancellationQuote> cancellationQuote(String id) async {
+    final response = await _apiClient.get('/bookings/$id/cancellation-quote');
+    return CancellationQuote.fromJson(ApiClient.objectFrom(response.data));
+  }
 
   Future<BookingModel> cancelBooking(String id, {String? reason}) =>
       _transition(id, 'cancel', {if (reason != null) 'reason': reason});

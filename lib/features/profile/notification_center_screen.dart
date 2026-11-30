@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../core/routing/routes.dart';
 import '../../providers/user_app_providers.dart';
 
-import 'package:velix_core/theme/velix_palette.dart';
+import 'package:velix_core/velix_core.dart';
+
 class NotificationCenterScreen extends ConsumerStatefulWidget {
   const NotificationCenterScreen({super.key});
 
@@ -130,11 +131,11 @@ class _NotificationCenterScreenState extends ConsumerState<NotificationCenterScr
                         icon: Icons.directions_car,
                         iconBg: VelixPalette.copperSoft,
                         iconColor: VelixPalette.copper,
-                        title: 'Booking #${b.id}: ${b.carName}',
-                        subtitle: 'Status: ${b.status.name.toUpperCase()} • Total: ₦${b.totalPrice.toStringAsFixed(0)}',
-                        time: 'Active',
+                        title: '${bookingReference(b.id)}: ${b.carName}',
+                        subtitle: '${b.status.label} • ${formatNaira(b.totalPrice)}',
+                        time: b.status.isUnconfirmed ? 'Action needed' : 'Active',
                         isUnread: _hasUnread,
-                        onTap: () => context.go(AppRoutes.myBookings),
+                        onTap: () => context.push(AppRoutes.bookingDetailFor(b.id), extra: b),
                       ),
                     );
                   }),

@@ -4,10 +4,10 @@ import '../models/car_model.dart';
 import '../network/api_client.dart';
 import '../data_sources/remote/booking_remote_data_source.dart';
 
-/// Booking lifecycle (booking.service.ts):
-///   customer creates -> PENDING -> partner confirms -> CONFIRMED (or REJECTED)
-///   -> partner starts at pickup -> ACTIVE -> partner completes at return -> COMPLETED.
-/// Either party can cancel before the rental starts.
+/// Booking flow (backend booking-states.ts):
+///   customer requests -> AWAITING_PARTNER -> partner accepts -> AWAITING_PAYMENT (a short hold)
+///   -> customer pays -> CONFIRMED -> partner starts at pickup -> ACTIVE -> COMPLETED.
+/// Declined -> REJECTED; a missed deadline -> EXPIRED; either party can cancel before pickup.
 abstract class IBookingRepository {
   Future<BookingModel> createBooking({
     required CarModel car,
@@ -25,6 +25,7 @@ abstract class IBookingRepository {
   Future<BookingModel> confirmBooking(String id);
   Future<BookingModel> rejectBooking(String id, {String? reason});
   Future<BookingModel> cancelBooking(String id, {String? reason});
+  Future<CancellationQuote> cancellationQuote(String id);
   Future<BookingModel> startRental(String id);
   Future<BookingModel> completeRental(String id);
 }
@@ -81,6 +82,9 @@ class RemoteBookingRepository implements IBookingRepository {
 
   @override
   Future<BookingModel> cancelBooking(String id, {String? reason}) => _remote.cancelBooking(id, reason: reason);
+
+  @override
+  Future<CancellationQuote> cancellationQuote(String id) => _remote.cancellationQuote(id);
 
   @override
   Future<BookingModel> startRental(String id) => _remote.startRental(id);
