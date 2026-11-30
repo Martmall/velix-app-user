@@ -17,9 +17,10 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
   bool _childSeatAddon = false;
   bool _processing = false;
 
-  /// Creates the booking on the server, takes payment through Flutterwave's hosted checkout,
-  /// and only shows the confirmation once the backend has verified the payment.
-  Future<void> _handleProceedToPayment() async {
+  /// Sends the booking request, then opens the booking page, which follows it from there:
+  /// waiting for the partner, then a short hold to pay in. When partners auto-confirm, the hold
+  /// starts at once and the booking page shows the Pay button straight away.
+  Future<void> _handleRequest() async {
     final user = ref.read(userAuthProvider).user;
     if (!(user?.isVerified ?? false)) {
       _showVerificationRequiredDialog();
@@ -28,32 +29,19 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
     if (_processing) return;
     setState(() => _processing = true);
     try {
-      // Reuse the booking if the customer already created it and is retrying payment.
-      final draft = ref.read(bookingDraftProvider);
-      final booking = draft.lastBooking ?? await ref.read(bookingDraftProvider.notifier).confirmAndPay(user: user);
+      final booking = await ref.read(bookingDraftProvider.notifier).requestBooking(user: user);
       if (booking == null || !mounted) return;
-
-      final payments = ref.read(paymentRepositoryProvider);
-      final session = await payments.startBookingCheckout(booking.id);
-      if (!mounted) return;
-      final result = await FlutterwaveCheckoutScreen.open(context, session);
-      if (!mounted) return;
-      if (result.cancelled) {
-        VelixToast.showInfo(context, 'Payment not completed. Your booking is saved -- you can pay from My Bookings.');
-        return;
-      }
-      final outcome = await payments.confirmBookingCheckout(session, result.transactionId!);
-      if (!mounted) return;
-      switch (outcome) {
-        case PaymentOutcome.paid:
-          ref.invalidate(userBookingsProvider);
-          context.go(AppRoutes.bookingConfirmation);
-        case PaymentOutcome.pending:
-          VelixToast.showInfo(context, 'Payment is being confirmed. We\'ll update your booking shortly.');
-          context.go(AppRoutes.myBookings);
-        case PaymentOutcome.failed:
-          VelixToast.showError(context, 'The payment failed. Please try again.');
-      }
+      ref.invalidate(userBookingsProvider);
+      VelixToast.showSuccess(
+        context,
+        booking.status == BookingStatus.awaitingPayment
+            ? 'Car reserved. Pay now to confirm it.'
+            : "Request sent. We'll let you know when the partner accepts.",
+      );
+      // Land on My Bookings with the booking page on top: Back goes to the list, never back
+      // into this form (which would send a second request).
+      context.go(AppRoutes.myBookings);
+      context.push(AppRoutes.bookingDetailFor(booking.id), extra: booking);
     } catch (e) {
       if (mounted) VelixToast.showError(context, ApiClient.parseErrorMessage(e));
     } finally {
@@ -327,13 +315,13 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text('Total to pay', style: TextStyle(fontSize: 9, color: subtextColor)),
+                    Text('Pay after the partner accepts', style: TextStyle(fontSize: 9, color: subtextColor)),
                     Text('₦${breakdown.grandTotal.toStringAsFixed(0)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor)),
                   ],
                 ),
                 ElevatedButton.icon(
-                  onPressed: _processing ? null : _handleProceedToPayment,
-                  icon: Text(_processing ? 'Processing...' : 'Confirm & Pay', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: VelixPalette.paper)),
+                  onPressed: _processing ? null : _handleRequest,
+                  icon: Text(_processing ? 'Sending...' : 'Request booking', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: VelixPalette.paper)),
                   label: const Icon(Icons.arrow_forward, size: 16, color: VelixPalette.paper),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: VelixPalette.copper,

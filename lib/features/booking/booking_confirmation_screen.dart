@@ -60,7 +60,7 @@ class BookingConfirmationScreen extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 12.0),
                 child: Text(
-                  'Your $carName is reserved. Digital key has been provisioned to your device.',
+                  'Your $carName is booked. Show your booking number to the partner at pickup.',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 14, color: VelixPalette.lineStrong, height: 1.4),
                 ),

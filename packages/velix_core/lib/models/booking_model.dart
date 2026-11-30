@@ -1,12 +1,51 @@
 import 'car_model.dart';
 
+/// The booking flow (backend booking-states.ts): a request waits for the partner, then for
+/// payment inside a short hold; payment confirms it.
 enum BookingStatus {
-  pending,
+  awaitingPartner,
+  awaitingPayment,
   confirmed,
   active,
   completed,
   cancelled,
   rejected,
+  expired,
+}
+
+extension BookingStatusApi on BookingStatus {
+  /// The server's name, e.g. AWAITING_PARTNER.
+  String get apiName => name.replaceAllMapped(RegExp('[A-Z]'), (m) => '_${m[0]}').toUpperCase();
+
+  /// Plain words for the customer and partner (same as the server's labels).
+  String get label => switch (this) {
+        BookingStatus.awaitingPartner => 'Waiting for partner',
+        BookingStatus.awaitingPayment => 'Waiting for payment',
+        BookingStatus.confirmed => 'Confirmed',
+        BookingStatus.active => 'On trip',
+        BookingStatus.completed => 'Completed',
+        BookingStatus.cancelled => 'Cancelled',
+        BookingStatus.rejected => 'Declined',
+        BookingStatus.expired => 'Expired',
+      };
+
+  /// Not yet confirmed by payment.
+  bool get isUnconfirmed => this == BookingStatus.awaitingPartner || this == BookingStatus.awaitingPayment;
+
+  /// Finished one way or another; nothing more will happen.
+  bool get isClosed =>
+      this == BookingStatus.completed ||
+      this == BookingStatus.cancelled ||
+      this == BookingStatus.rejected ||
+      this == BookingStatus.expired;
+
+  static BookingStatus parse(Object? value) {
+    final raw = '${value ?? ''}'.toUpperCase();
+    // PENDING is the name used before the Week 3 booking flow.
+    if (raw == 'PENDING') return BookingStatus.awaitingPartner;
+    // Anything unrecognised is shown as still waiting, never as confirmed.
+    return BookingStatus.values.firstWhere((s) => s.apiName == raw, orElse: () => BookingStatus.awaitingPartner);
+  }
 }
 
 class BookingModel {
@@ -37,6 +76,15 @@ class BookingModel {
   final String? notes;
   final String? cancellationReason;
 
+  /// When the partner must answer by (awaitingPartner).
+  final DateTime? partnerRespondBy;
+
+  /// When the payment hold ends and the car is released (awaitingPayment).
+  final DateTime? paymentDueAt;
+
+  /// The daily rate frozen at request time (from the price snapshot); 0 on older bookings.
+  final double dailyRate;
+
   String get customerName => userName;
 
   BookingModel({
@@ -63,6 +111,9 @@ class BookingModel {
     this.driverId,
     this.notes,
     this.cancellationReason,
+    this.partnerRespondBy,
+    this.paymentDueAt,
+    this.dailyRate = 0,
   });
 
   /// Parses a booking from GET/POST /bookings. The backend returns only ids for the vehicle and
@@ -72,7 +123,8 @@ class BookingModel {
     double money(dynamic value) => value is num ? value.toDouble() : double.tryParse('$value') ?? 0;
     DateTime date(dynamic value) => DateTime.tryParse('${value ?? ''}')?.toLocal() ?? DateTime.now();
 
-    final statusName = (json['status'] ?? '').toString().toLowerCase();
+    DateTime? maybeDate(dynamic value) => value == null ? null : DateTime.tryParse('$value')?.toLocal();
+    final snapshot = json['priceSnapshot'] is Map ? json['priceSnapshot'] as Map : const {};
 
     return BookingModel(
       id: (json['id'] ?? '').toString(),
@@ -87,8 +139,7 @@ class BookingModel {
       pickupLocation: '',
       dropoffLocation: '',
       totalPrice: money(json['totalAmount']),
-      // An unrecognised status is shown as pending (waiting), never as confirmed.
-      status: BookingStatus.values.firstWhere((s) => s.name == statusName, orElse: () => BookingStatus.pending),
+      status: BookingStatusApi.parse(json['status']),
       paymentMethod: 'Flutterwave',
       subtotal: money(json['subtotal']),
       fee: money(json['fee']),
@@ -98,6 +149,9 @@ class BookingModel {
       driverId: json['driverId']?.toString(),
       notes: json['notes']?.toString(),
       cancellationReason: json['cancellationReason']?.toString(),
+      partnerRespondBy: maybeDate(json['partnerRespondBy']),
+      paymentDueAt: maybeDate(json['paymentDueAt']),
+      dailyRate: money(snapshot['dailyRate']),
     );
   }
 
@@ -123,7 +177,7 @@ class BookingModel {
       'pickupAt': startDate.toUtc().toIso8601String(),
       'dropoffAt': endDate.toUtc().toIso8601String(),
       'pickupLocationId': pickupLocationId,
-      'status': status.name.toUpperCase(),
+      'status': status.apiName,
       'subtotal': subtotal,
       'fee': fee,
       'tax': tax,
@@ -156,6 +210,9 @@ class BookingModel {
     String? driverId,
     String? notes,
     String? cancellationReason,
+    DateTime? partnerRespondBy,
+    DateTime? paymentDueAt,
+    double? dailyRate,
   }) {
     return BookingModel(
       id: id ?? this.id,
@@ -181,6 +238,47 @@ class BookingModel {
       driverId: driverId ?? this.driverId,
       notes: notes ?? this.notes,
       cancellationReason: cancellationReason ?? this.cancellationReason,
+      partnerRespondBy: partnerRespondBy ?? this.partnerRespondBy,
+      paymentDueAt: paymentDueAt ?? this.paymentDueAt,
+      dailyRate: dailyRate ?? this.dailyRate,
+    );
+  }
+}
+
+/// What cancelling a booking right now would refund, under the rules frozen on it.
+class CancellationQuote {
+  final bool canCancel;
+
+  /// nothing_paid, free_window, late_cancellation, cancelled_by_partner or cancelled_by_velix.
+  final String rule;
+  final double paidAmount;
+  final double refundAmount;
+  final double cancellationFee;
+
+  /// Free cancellation until this time (pickup minus the free window).
+  final DateTime? freeUntil;
+  final double lateFeePercent;
+
+  const CancellationQuote({
+    required this.canCancel,
+    required this.rule,
+    required this.paidAmount,
+    required this.refundAmount,
+    required this.cancellationFee,
+    required this.freeUntil,
+    required this.lateFeePercent,
+  });
+
+  factory CancellationQuote.fromJson(Map<String, dynamic> json) {
+    double money(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+    return CancellationQuote(
+      canCancel: json['canCancel'] == true,
+      rule: '${json['rule'] ?? ''}',
+      paidAmount: money(json['paidAmount']),
+      refundAmount: money(json['refundAmount']),
+      cancellationFee: money(json['cancellationFee']),
+      freeUntil: DateTime.tryParse('${json['freeUntil'] ?? ''}')?.toLocal(),
+      lateFeePercent: money(json['lateFeePercent']),
     );
   }
 }

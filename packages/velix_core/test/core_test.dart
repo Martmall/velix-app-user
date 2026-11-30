@@ -108,22 +108,92 @@ void main() {
       expect(b.carId, 'cmw0mxkxr001nrrusb2tuxi1o');
       expect(b.userId, 'cmw0mplv40001h9ussyi23xo9');
       expect(b.partnerId, 'cmw0mx3dd0012mmusgkxyy5f7');
-      expect(b.status, BookingStatus.pending);
+      // The fixture says PENDING, the name used before the Week 3 booking flow.
+      expect(b.status, BookingStatus.awaitingPartner);
       expect(b.totalPrice, 248325);
       expect(b.depositAmount, 49665);
       expect(b.startDate.toUtc(), DateTime.utc(2026, 12, 1, 10));
       expect(b.days, 3);
     });
 
-    test('an unknown status is shown as pending, never as confirmed', () {
+    test('an unknown status is shown as still waiting, never as confirmed', () {
       final b = BookingModel.fromJson({...bookingJson, 'status': 'SOMETHING_NEW'});
-      expect(b.status, BookingStatus.pending);
+      expect(b.status, BookingStatus.awaitingPartner);
+    });
+
+    test('reads every server state by its API name, and writes it back the same way', () {
+      for (final status in BookingStatus.values) {
+        final b = BookingModel.fromJson({...bookingJson, 'status': status.apiName});
+        expect(b.status, status);
+        expect(b.toJson()['status'], status.apiName);
+      }
+      expect(BookingStatus.awaitingPartner.apiName, 'AWAITING_PARTNER');
+      expect(BookingStatus.awaitingPayment.apiName, 'AWAITING_PAYMENT');
+    });
+
+    test('knows which states are still being arranged and which are over', () {
+      expect(BookingStatus.values.where((s) => s.isUnconfirmed),
+          [BookingStatus.awaitingPartner, BookingStatus.awaitingPayment]);
+      expect(BookingStatus.values.where((s) => s.isClosed), [
+        BookingStatus.completed,
+        BookingStatus.cancelled,
+        BookingStatus.rejected,
+        BookingStatus.expired,
+      ]);
+      expect(BookingStatus.rejected.label, 'Declined');
+    });
+
+    test('reads the deadlines and the daily rate frozen in the price snapshot', () {
+      final b = BookingModel.fromJson({
+        ...bookingJson,
+        'status': 'AWAITING_PAYMENT',
+        'partnerRespondBy': null,
+        'paymentDueAt': '2026-12-01T09:15:00.000Z',
+        'priceSnapshot': {'version': 1, 'dailyRate': 75000, 'days': 3},
+      });
+      expect(b.paymentDueAt!.toUtc(), DateTime.utc(2026, 12, 1, 9, 15));
+      expect(b.partnerRespondBy, isNull);
+      expect(b.dailyRate, 75000);
+    });
+
+    test('older bookings without a snapshot have no frozen rate', () {
+      expect(BookingModel.fromJson(bookingJson).dailyRate, 0);
     });
 
     test('withVehicle fills the display fields from the booked car', () {
       final b = BookingModel.fromJson(bookingJson).withVehicle(CarModel.fromJson(vehicleJson));
       expect(b.carName, 'Hyundai Tucson 2023');
       expect(b.pickupLocation, '30 Test Street, Jos, Jos');
+    });
+  });
+
+  group('CancellationQuote.fromJson', () {
+    test('parses the refund the server would give', () {
+      final q = CancellationQuote.fromJson({
+        'canCancel': true,
+        'rule': 'late_cancellation',
+        'paidAmount': 35475,
+        'refundAmount': 17737.5,
+        'cancellationFee': 17737.5,
+        'freeUntil': '2027-09-14T10:00:00.000Z',
+        'lateFeePercent': 50,
+      });
+      expect(q.canCancel, isTrue);
+      expect(q.rule, 'late_cancellation');
+      expect(q.refundAmount, 17737.5);
+      expect(q.freeUntil!.toUtc(), DateTime.utc(2027, 9, 14, 10));
+    });
+  });
+
+  group('ticket formatting', () {
+    test('formats naira with separators, kobo only when present', () {
+      expect(formatNaira(45000), '₦45,000');
+      expect(formatNaira(1234567.5), '₦1,234,567.50');
+      expect(formatNaira(0), '₦0');
+    });
+
+    test('booking reference matches the backend format', () {
+      expect(bookingReference('cmwp47c5u000ef5kcc07lvxat'), 'BK-7LVXAT');
     });
   });
 

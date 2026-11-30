@@ -43,7 +43,6 @@ class _DevPreviewScreenState extends State<DevPreviewScreen> {
         {'title': '13. Booking Flow - Date & Location', 'route': AppRoutes.bookingDateLocation, 'icon': Icons.calendar_month},
         {'title': '14. Booking Flow - Add-ons & Summary', 'route': AppRoutes.bookingSummary, 'icon': Icons.receipt_long},
         {'title': '17. Booking Confirmation', 'route': AppRoutes.bookingConfirmation, 'icon': Icons.check_circle_outline},
-        {'title': '17b. Booking Detail View', 'route': AppRoutes.bookingDetail, 'icon': Icons.article_outlined},
       ]
     },
     {

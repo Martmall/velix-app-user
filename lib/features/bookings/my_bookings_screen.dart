@@ -27,16 +27,15 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     final bookingsAsync = ref.watch(userBookingsProvider);
     final allBookings = bookingsAsync.valueOrNull ?? [];
 
-    final activeBookings = allBookings.where((b) =>
-        b.status == BookingStatus.active ||
-        b.status == BookingStatus.confirmed ||
-        b.status == BookingStatus.pending).toList();
+    // Active: anything still going (waiting on the partner or payment, confirmed, on trip).
+    final activeBookings = allBookings.where((b) => !b.status.isClosed).toList();
 
     final completedBookings = allBookings.where((b) =>
         b.status == BookingStatus.completed).toList();
 
+    // Didn't go ahead: cancelled, declined by the partner, or expired. Each row says which.
     final cancelledBookings = allBookings.where((b) =>
-        b.status == BookingStatus.cancelled).toList();
+        b.status.isClosed && b.status != BookingStatus.completed).toList();
 
     List<BookingModel> displayedBookings;
     if (_selectedTab == 0) {
@@ -166,7 +165,8 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
     Color borderColor,
   ) {
     return GestureDetector(
-      onTap: () => context.go(AppRoutes.bookingDetail, extra: booking),
+      // push, so Back returns to this list.
+      onTap: () => context.push(AppRoutes.bookingDetailFor(booking.id), extra: booking),
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         decoration: BoxDecoration(
@@ -218,8 +218,12 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              booking.id,
-                              style: TextStyle(fontSize: 10, color: subtextColor, fontWeight: FontWeight.bold),
+                              '${booking.status.label} · ${bookingReference(booking.id)}',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: booking.status.isUnconfirmed ? VelixPalette.copper : subtextColor,
+                              ),
                             ),
                           ),
                         ],
@@ -229,7 +233,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          '₦${booking.totalPrice.toStringAsFixed(0)}',
+                          formatNaira(booking.totalPrice),
                           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: VelixPalette.copper),
                         ),
                         Text('total', style: TextStyle(fontSize: 9, color: subtextColor)),
@@ -265,7 +269,7 @@ class _MyBookingsScreenState extends ConsumerState<MyBookingsScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          '${booking.endDate.difference(booking.startDate).inDays} days',
+                          '${booking.days} day${booking.days == 1 ? '' : 's'}',
                           style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: VelixPalette.copper),
                         ),
                       ),

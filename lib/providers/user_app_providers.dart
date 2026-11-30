@@ -287,10 +287,10 @@ class BookingDraftNotifier extends StateNotifier<BookingDraftState> {
     state = state.copyWith(paymentMethod: method);
   }
 
-  /// Creates the booking on the server (status PENDING until the partner confirms). Payment
-  /// is then taken for [BookingDraftState.lastBooking] through Flutterwave checkout. Throws
+  /// Sends the booking request. It waits for the partner to accept (awaitingPartner), or, when
+  /// partners auto-confirm, goes straight to the payment hold (awaitingPayment). Throws
   /// [ApiException] with the server's reason (vehicle unavailable, dates invalid, ...).
-  Future<BookingModel?> confirmAndPay({UserModel? user}) async {
+  Future<BookingModel?> requestBooking({UserModel? user}) async {
     final car = state.selectedCar;
     if (car == null) return null;
     state = state.copyWith(isProcessing: true);
@@ -334,6 +334,17 @@ final userNotificationsProvider = FutureProvider<List<NotificationModel>>((ref) 
   final auth = ref.watch(userAuthProvider);
   if (!auth.isAuthenticated) return <NotificationModel>[];
   return ref.watch(supportRepositoryProvider).getNotifications();
+});
+
+/// One booking, loaded fresh and refreshed: every 10s while it waits on the partner or on
+/// payment (so acceptance and expiry show up quickly), every 30s otherwise.
+final bookingDetailProvider = StreamProvider.autoDispose.family<BookingModel, String>((ref, id) async* {
+  final repo = ref.watch(bookingRepositoryProvider);
+  while (true) {
+    final booking = await repo.getBookingById(id);
+    yield booking;
+    await Future<void>.delayed(booking.status.isUnconfirmed ? const Duration(seconds: 10) : const Duration(seconds: 30));
+  }
 });
 
 /// The customer's ongoing trip (ACTIVE, else the next CONFIRMED one), from their bookings.
