@@ -380,7 +380,7 @@ class _CarDetailScreenState extends ConsumerState<CarDetailScreen> {
                           const SizedBox(height: 14),
                           Text.rich(
                             TextSpan(
-                              text: '₦${car.pricePerDay.toStringAsFixed(0)}',
+                              text: formatNaira(car.pricePerDay),
                               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: VelixPalette.copper),
                               children: const [
                                 TextSpan(text: ' /per day', style: TextStyle(fontSize: 13, color: VelixPalette.muted)),
@@ -726,7 +726,7 @@ class _CarDetailScreenState extends ConsumerState<CarDetailScreen> {
                       const Text('Total Price', style: TextStyle(fontSize: 10, color: VelixPalette.muted)),
                       Text.rich(
                         TextSpan(
-                          text: '₦${car.pricePerDay.toStringAsFixed(0)}',
+                          text: formatNaira(car.pricePerDay),
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: VelixPalette.ink),
                           children: const [
                             TextSpan(text: ' /day', style: TextStyle(fontSize: 11, color: VelixPalette.muted)),

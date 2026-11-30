@@ -192,7 +192,7 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                '₦${(car?.pricePerDay ?? 48000).toStringAsFixed(0)}/day',
+                                '${formatNaira((car?.pricePerDay ?? 48000))}/day',
                                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.copper),
                               ),
                             ],
@@ -350,7 +350,8 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
           ),
           // Bottom Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            // Lift the bar above the phone's gesture bar / navigation buttons.
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
             decoration: BoxDecoration(color: VelixPalette.paper, boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 10, offset: const Offset(0, -4))]),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -360,7 +361,7 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Text('ESTIMATED SUBTOTAL', style: TextStyle(fontSize: 9, color: VelixPalette.muted, letterSpacing: 0.5)),
-                    Text('₦${breakdown.grandTotal.toStringAsFixed(0)}', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
+                    Text(formatNaira(breakdown.grandTotal), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
                     Text('${breakdown.days} days rental', style: const TextStyle(fontSize: 9, color: VelixPalette.muted)),
                   ],
                 ),
