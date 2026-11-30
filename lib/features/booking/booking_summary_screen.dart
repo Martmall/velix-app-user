@@ -195,7 +195,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                               const SizedBox(height: 4),
                               Text('${car?.brand ?? "Mercedes"} · ${car?.category ?? "Luxury SUV"}', style: const TextStyle(fontSize: 11, color: Colors.white70)),
                               const SizedBox(height: 4),
-                              Text('₦${(car?.pricePerDay ?? 48000).toStringAsFixed(0)}/day', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.copperSoft)),
+                              Text('${formatNaira((car?.pricePerDay ?? 48000))}/day', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.copperSoft)),
                             ],
                           ),
                         ),
@@ -268,25 +268,25 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                     ),
                     child: Column(
                       children: [
-                        _buildPriceRow('Base Rental (${draft.totalDays} days)', '₦${breakdown.baseRental.toStringAsFixed(0)}', textColor, subtextColor),
+                        _buildPriceRow('Base Rental (${draft.totalDays} days)', formatNaira(breakdown.baseRental), textColor, subtextColor),
                         if (breakdown.chauffeurTotal > 0) ...[
                           const SizedBox(height: 8),
-                          _buildPriceRow('Executive Chauffeur', '₦${breakdown.chauffeurTotal.toStringAsFixed(0)}', textColor, subtextColor),
+                          _buildPriceRow('Executive Chauffeur', formatNaira(breakdown.chauffeurTotal), textColor, subtextColor),
                         ],
                         if (breakdown.childSeatTotal > 0) ...[
                           const SizedBox(height: 8),
-                          _buildPriceRow('Child Safety Seat', '₦${breakdown.childSeatTotal.toStringAsFixed(0)}', textColor, subtextColor),
+                          _buildPriceRow('Child Safety Seat', formatNaira(breakdown.childSeatTotal), textColor, subtextColor),
                         ],
                         const SizedBox(height: 8),
-                        _buildPriceRow('Service & Platform Fee (10%)', '₦${breakdown.serviceFee.toStringAsFixed(0)}', textColor, subtextColor),
+                        _buildPriceRow('Service & Platform Fee (10%)', formatNaira(breakdown.serviceFee), textColor, subtextColor),
                         const SizedBox(height: 8),
-                        _buildPriceRow('VAT (7.5%)', '₦${breakdown.vat.toStringAsFixed(0)}', textColor, subtextColor),
+                        _buildPriceRow('VAT (7.5%)', formatNaira(breakdown.vat), textColor, subtextColor),
                         if (breakdown.discount > 0) ...[
                           const SizedBox(height: 8),
-                          _buildPriceRow('Discount Applied', '-₦${breakdown.discount.toStringAsFixed(0)}', textColor, subtextColor),
+                          _buildPriceRow('Discount Applied', '-${formatNaira(breakdown.discount)}', textColor, subtextColor),
                         ],
                         Divider(height: 20, color: isDark ? VelixPalette.nightLine : VelixPalette.line),
-                        _buildPriceRow('Refundable Deposit (not charged now)', '₦${breakdown.securityDeposit.toStringAsFixed(0)}', textColor, subtextColor),
+                        _buildPriceRow('Refundable Deposit (not charged now)', formatNaira(breakdown.securityDeposit), textColor, subtextColor),
                       ],
                     ),
                   ),
@@ -297,7 +297,8 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
           ),
           // Sticky Bottom Bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            // Lift the bar above the phone's gesture bar / navigation buttons.
+            padding: EdgeInsets.fromLTRB(20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
             decoration: BoxDecoration(
               color: cardBg,
               boxShadow: [
@@ -316,7 +317,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text('Pay after the partner accepts', style: TextStyle(fontSize: 9, color: subtextColor)),
-                    Text('₦${breakdown.grandTotal.toStringAsFixed(0)}', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor)),
+                    Text(formatNaira(breakdown.grandTotal), style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: textColor)),
                   ],
                 ),
                 ElevatedButton.icon(

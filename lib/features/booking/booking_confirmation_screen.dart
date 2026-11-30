@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/routing/routes.dart';
 import '../../providers/user_app_providers.dart';
 
-import 'package:velix_core/theme/velix_palette.dart';
+import 'package:velix_core/velix_core.dart';
 class BookingConfirmationScreen extends ConsumerWidget {
   const BookingConfirmationScreen({super.key});
 
@@ -82,7 +82,7 @@ class BookingConfirmationScreen extends ConsumerWidget {
                     const Divider(color: VelixPalette.nightPaper, height: 24),
                     _buildItem('Payment Method', paymentMethod),
                     const Divider(color: VelixPalette.nightPaper, height: 24),
-                    _buildItem('Amount Paid', '₦${amount.toStringAsFixed(0)}', isHighlight: true),
+                    _buildItem('Amount Paid', formatNaira(amount), isHighlight: true),
                   ],
                 ),
               ),
