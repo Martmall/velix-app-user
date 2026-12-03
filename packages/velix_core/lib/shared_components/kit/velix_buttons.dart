@@ -63,7 +63,7 @@ class VelixButton extends StatelessWidget {
       if (busy) {
         return SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: color));
       }
-      final showDot = kind == VelixButtonKind.filled && light && icon == null && !destructive;
+      final showDot = kind == VelixButtonKind.filled && light && icon == null && !destructive && onPressed != null;
       return FittedBox(
         fit: BoxFit.scaleDown,
         child: Row(

@@ -34,33 +34,28 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () => _continue(),
-      child: const Scaffold(
-        backgroundColor: VelixPalette.paper,
+      child: Scaffold(
         body: SafeArea(
-          child: Column(
-            children: [
-              Spacer(),
-              // Center Branding
-              Center(
-                child: VelixLogoHeader(),
-              ),
-              Spacer(),
-              // Bottom Footer Text
-              Padding(
-                padding: EdgeInsets.only(bottom: 24.0),
-                child: Text(
-                  'PREMIUM CAR RENTAL ACROSS NIGERIA',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    color: VelixPalette.muted,
-                    letterSpacing: 1.2,
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              children: [
+                const Spacer(),
+                const VelixLogo(height: 72),
+                const Spacer(),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 32),
+                  child: Text(
+                    'Car rental in Lagos and Abuja',
+                    style: text.labelMedium!.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
