@@ -1,7 +1,11 @@
+// The customer's driver's licence: a photo of the front (required), the back, and optionally a
+// selfie to help the reviewer. Uploaded together for review (POST /customer/documents); the
+// result shows in Account. Can be skipped and done later, but it's needed before pickup.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:velix_core/velix_core.dart';
+
 import '../../core/routing/routes.dart';
 import '../../providers/user_app_providers.dart';
 
@@ -13,362 +17,127 @@ class IdentityVerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _IdentityVerificationScreenState extends ConsumerState<IdentityVerificationScreen> {
-  String _selectedIdType = "Driver's License";
-  // Picked locally; uploaded together on submit (POST /customer/documents).
-  UploadFile? _frontIdPhotoUrl;
-  UploadFile? _backIdPhotoUrl;
+  UploadFile? _front;
+  UploadFile? _back;
   UploadFile? _selfie;
-  bool get _selfieCaptured => _selfie != null;
   bool _isLoading = false;
+  bool _sent = false;
 
-  final List<String> _idTypes = [
-    "Driver's License",
-    "National ID (NIN)",
-    "International Passport",
-  ];
+  Future<UploadFile?> _pick(String title, String category, {bool document = true}) =>
+      ImagePickerModal.show(context: context, title: title, isDocument: document, category: category);
 
-  Future<void> _uploadFrontId() async {
-    final photo = await ImagePickerModal.show(
-      context: context,
-      title: 'Upload Front of $_selectedIdType',
-      isDocument: true,
-      category: 'id_front',
-    );
-    if (photo != null && mounted) {
-      setState(() => _frontIdPhotoUrl = photo);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Front of ID document uploaded to verification desk!'),
-          backgroundColor: VelixPalette.ink,
-        ),
-      );
-    }
-  }
-
-  Future<void> _uploadBackId() async {
-    final photo = await ImagePickerModal.show(
-      context: context,
-      title: 'Upload Back of $_selectedIdType',
-      isDocument: true,
-      category: 'id_back',
-    );
-    if (photo != null && mounted) {
-      setState(() => _backIdPhotoUrl = photo);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Back of ID document uploaded to verification desk!'),
-          backgroundColor: VelixPalette.ink,
-        ),
-      );
-    }
-  }
-
-  Future<void> _takeSelfie() async {
-    final photo = await ImagePickerModal.show(
-      context: context,
-      title: 'Capture Live Facial Selfie',
-      category: 'selfie',
-    );
-    if (photo != null && mounted) {
-      setState(() => _selfie = photo);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Facial selfie captured and uploaded!'),
-          backgroundColor: VelixPalette.ink,
-        ),
-      );
-    }
-  }
-
-  Future<void> _submitVerification() async {
-    final front = _frontIdPhotoUrl;
+  Future<void> _submit() async {
+    final front = _front;
     if (front == null) {
-      VelixToast.showInfo(context, 'Please add a photo of the front of your $_selectedIdType.');
+      VelixToast.showInfo(context, "Add a photo of the front of your licence.");
       return;
     }
     setState(() => _isLoading = true);
-    final status = await ref
-        .read(userAuthProvider.notifier)
-        .submitLicence([front, if (_backIdPhotoUrl != null) _backIdPhotoUrl!, if (_selfie != null) _selfie!]);
+    final status = await ref.read(userAuthProvider.notifier).submitLicence([front, if (_back != null) _back!, if (_selfie != null) _selfie!]);
     if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      _sent = status != null;
+    });
     if (status == null) {
-      setState(() => _isLoading = false);
-      VelixToast.showError(context, ref.read(userAuthProvider).error ?? 'Upload failed. Please try again.');
-      return;
-    }
-
-    if (mounted) {
-      setState(() => _isLoading = false);
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (ctx) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
-            children: [
-              Icon(Icons.verified_user, color: VelixPalette.copper, size: 28),
-              SizedBox(width: 10),
-              Text('Verification Pending', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-            ],
-          ),
-          content: const Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Your documents have been uploaded for review.',
-                style: TextStyle(fontSize: 14, color: VelixPalette.muted),
-              ),
-              SizedBox(height: 12),
-              Text(
-                'An Administrator will inspect and approve your documents shortly. You can explore vehicles in the meantime.',
-                style: TextStyle(fontSize: 12, color: VelixPalette.muted),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(ctx);
-                context.go(AppRoutes.home);
-              },
-              child: const Text('Explore Velix', style: TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
-      );
+      VelixToast.showError(context, ref.read(userAuthProvider).error ?? "The upload didn't go through. Please try again.");
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_sent) {
+      return Scaffold(
+        bottomNavigationBar: VelixDock(child: VelixButton('Start exploring', onPressed: () => context.go(AppRoutes.home))),
+        body: const SafeArea(
+          child: Center(
+            child: VelixStatePanel(
+              icon: Icons.hourglass_top_rounded,
+              title: 'Your licence is in review',
+              message: "We'll tell you when it's checked, usually within a day. You can look for cars and send requests meanwhile.",
+            ),
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
-      backgroundColor: VelixPalette.stone,
-      appBar: AppBar(
-        backgroundColor: VelixPalette.paper,
-        elevation: 0,
-        leading: Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: VelixPalette.stone,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: IconButton(
-            icon: const Icon(Icons.arrow_back_ios_new, color: VelixPalette.ink, size: 16),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(AppRoutes.userProfile);
-              }
-            },
-          ),
-        ),
-        title: const Text(
-          'Identity Verification',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-        ),
-        centerTitle: true,
+      appBar: VelixTopBar(
+        actions: [VelixButton.quiet('Skip for now', onPressed: () => context.go(AppRoutes.home))],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Verify Your Identity',
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'To ensure vehicle security and instant access, upload a valid government-issued ID and facial selfie.',
-              style: TextStyle(fontSize: 13, color: VelixPalette.muted, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            // Select Document Type
-            const Text(
-              'Select Document Type',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-            ),
-            const SizedBox(height: 10),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _idTypes.map((type) {
-                  final isSelected = _selectedIdType == type;
-                  return GestureDetector(
-                    onTap: () => setState(() => _selectedIdType = type),
-                    child: Container(
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: isSelected ? VelixPalette.copper : VelixPalette.paper,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: isSelected ? VelixPalette.copper : VelixPalette.line,
-                        ),
-                      ),
-                      child: Text(
-                        type,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold,
-                          color: isSelected ? VelixPalette.paper : VelixPalette.muted,
-                        ),
-                      ),
-                    ),
-                  );
-                }).toList(),
+      bottomNavigationBar: VelixDock(child: VelixButton('Send for review', busy: _isLoading, onPressed: _front == null ? null : _submit)),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(0, 0, 0, 24),
+        children: [
+          const VelixPageTitle(
+            "Add your driver's licence",
+            subtitle: 'The partner checks it at pickup. Velix reviews it first, usually within a day.',
+          ),
+          VelixGroup(
+            children: [
+              _PhotoRow(
+                icon: Icons.badge_outlined,
+                title: 'Front of the licence',
+                subtitle: 'Required',
+                file: _front,
+                onTap: () async {
+                  final f = await _pick('Front of your licence', 'id_front');
+                  if (f != null) setState(() => _front = f);
+                },
               ),
-            ),
-            const SizedBox(height: 24),
-            // Front & Back Document Upload Tiles
-            Row(
-              children: [
-                Expanded(
-                  child: GestureDetector(
-                    onTap: _uploadFrontId,
-                    child: Container(
-                      height: 140,
-                      decoration: BoxDecoration(
-                        color: VelixPalette.paper,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _frontIdPhotoUrl != null ? VelixPalette.go : VelixPalette.line,
-                          width: _frontIdPhotoUrl != null ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            _frontIdPhotoUrl != null ? Icons.check_circle : Icons.camera_front,
-                            color: _frontIdPhotoUrl != null ? VelixPalette.go : VelixPalette.copper,
-                            size: 32,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _frontIdPhotoUrl != null ? 'Front added' : 'Front of ID',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _frontIdPhotoUrl != null ? 'Tap to change' : 'Tap to capture',
-                            style: TextStyle(fontSize: 10, color: _frontIdPhotoUrl != null ? VelixPalette.go : VelixPalette.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: GestureDetector(
-                    onTap: _uploadBackId,
-                    child: Container(
-                      height: 140,
-                      decoration: BoxDecoration(
-                        color: VelixPalette.paper,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: _backIdPhotoUrl != null ? VelixPalette.go : VelixPalette.line,
-                          width: _backIdPhotoUrl != null ? 2 : 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            _backIdPhotoUrl != null ? Icons.check_circle : Icons.camera_rear,
-                            color: _backIdPhotoUrl != null ? VelixPalette.go : VelixPalette.copper,
-                            size: 32,
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            _backIdPhotoUrl != null ? 'Back added' : 'Back of ID',
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _backIdPhotoUrl != null ? 'Tap to change' : 'Tap to capture',
-                            style: TextStyle(fontSize: 10, color: _backIdPhotoUrl != null ? VelixPalette.go : VelixPalette.muted),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            // Facial Selfie Liveness Tile
-            GestureDetector(
-              onTap: _takeSelfie,
-              child: Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: VelixPalette.paper,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: _selfieCaptured ? VelixPalette.go : VelixPalette.line,
-                    width: _selfieCaptured ? 2 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 24,
-                      backgroundColor: _selfieCaptured ? VelixPalette.goSoft : VelixPalette.copperSoft,
-                      child: Icon(
-                        _selfieCaptured ? Icons.face : Icons.face_retouching_natural,
-                        color: _selfieCaptured ? VelixPalette.go : VelixPalette.copper,
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            _selfieCaptured ? 'Selfie added' : 'Take a Selfie',
-                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            _selfieCaptured ? 'Sent with your ID for review' : 'Optional: helps the reviewer match your ID',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: _selfieCaptured ? VelixPalette.go : VelixPalette.muted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      _selfieCaptured ? Icons.check_circle : Icons.chevron_right,
-                      color: _selfieCaptured ? VelixPalette.go : VelixPalette.lineStrong,
-                    ),
-                  ],
-                ),
+              _PhotoRow(
+                icon: Icons.flip_rounded,
+                title: 'Back of the licence',
+                subtitle: 'Helps the review go faster',
+                file: _back,
+                onTap: () async {
+                  final f = await _pick('Back of your licence', 'id_back');
+                  if (f != null) setState(() => _back = f);
+                },
               ),
-            ),
-            const SizedBox(height: 32),
-            // Submit Button
-            PartnerOrangeButton(
-              text: 'Submit Verification',
-              isLoading: _isLoading,
-              onPressed: _submitVerification,
-            ),
-            const SizedBox(height: 12),
-            Center(
-              child: TextButton(
-                onPressed: () => context.go(AppRoutes.home),
-                child: const Text('Skip for Now', style: TextStyle(color: VelixPalette.muted, fontSize: 14)),
+              _PhotoRow(
+                icon: Icons.face_outlined,
+                title: 'A selfie',
+                subtitle: 'Optional: helps match you to the licence',
+                file: _selfie,
+                onTap: () async {
+                  final f = await _pick('Take a selfie', 'selfie', document: false);
+                  if (f != null) setState(() => _selfie = f);
+                },
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const VelixBanner(
+            tone: BannerTone.neutral,
+            icon: Icons.lock_outline_rounded,
+            title: 'Who sees these photos',
+            body: 'Only the Velix team reviewing your licence. Partners see that it is verified, not the photos.',
+          ),
+        ],
       ),
+    );
+  }
+}
+
+class _PhotoRow extends StatelessWidget {
+  const _PhotoRow({required this.icon, required this.title, required this.subtitle, required this.file, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final UploadFile? file;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final added = file != null;
+    return VelixRow(
+      icon: added ? Icons.check_rounded : icon,
+      title: title,
+      subtitle: added ? 'Added · tap to replace' : subtitle,
+      trailing: added ? const VelixTag('Added', tone: VelixTagTone.success) : const VelixTag('Add photo', tone: VelixTagTone.brand),
+      onTap: onTap,
     );
   }
 }

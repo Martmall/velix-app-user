@@ -85,8 +85,10 @@ class _VelixFieldState extends State<VelixField> {
             helperText: widget.helper,
             helperMaxLines: 2,
             errorMaxLines: 3,
-            prefixIcon: widget.prefixIcon == null ? null : Icon(widget.prefixIcon, size: 20),
-            prefix: widget.prefix,
+            prefixIcon: widget.prefix != null
+                ? Padding(padding: const EdgeInsets.only(left: 16, right: 4), child: widget.prefix)
+                : (widget.prefixIcon == null ? null : Icon(widget.prefixIcon, size: 20)),
+            prefixIconConstraints: widget.prefix != null ? const BoxConstraints(minWidth: 0, minHeight: 0) : null,
             suffixIcon: widget.password
                 ? IconButton(
                     tooltip: _hidden ? 'Show password' : 'Hide password',
@@ -185,6 +187,69 @@ class VelixLogo extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(color: VelixPalette.paper, borderRadius: BorderRadius.circular(VelixRadius.control)),
       child: logo,
+    );
+  }
+}
+
+/// A one-time code: one field (so pasting the whole code works, and the phone can autofill it
+/// from an SMS or email), set in the mono face with wide spacing, plus a Paste button.
+class VelixCodeField extends StatefulWidget {
+  const VelixCodeField({super.key, required this.controller, this.length = 6, this.onCompleted, this.autofocus = true});
+
+  final TextEditingController controller;
+  final int length;
+  final ValueChanged<String>? onCompleted;
+  final bool autofocus;
+
+  @override
+  State<VelixCodeField> createState() => _VelixCodeFieldState();
+}
+
+class _VelixCodeFieldState extends State<VelixCodeField> {
+  void _changed(String value) {
+    if (value.length == widget.length) widget.onCompleted?.call(value);
+  }
+
+  Future<void> _paste() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final digits = (data?.text ?? '').replaceAll(RegExp(r'\D'), '');
+    if (digits.isEmpty) return;
+    final code = digits.length > widget.length ? digits.substring(0, widget.length) : digits;
+    widget.controller.value = TextEditingValue(text: code, selection: TextSelection.collapsed(offset: code.length));
+    _changed(code);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: widget.controller,
+          autofocus: widget.autofocus,
+          keyboardType: TextInputType.number,
+          textAlign: TextAlign.center,
+          autofillHints: const [AutofillHints.oneTimeCode],
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(widget.length)],
+          onChanged: _changed,
+          style: VelixTypography.dataLarge.copyWith(fontSize: 30, letterSpacing: 10, color: Theme.of(context).colorScheme.onSurface),
+          decoration: InputDecoration(
+            hintText: '·' * widget.length,
+            hintStyle: VelixTypography.dataLarge.copyWith(fontSize: 30, letterSpacing: 10, color: Theme.of(context).colorScheme.outline),
+            contentPadding: const EdgeInsets.symmetric(vertical: 18),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: _paste,
+            icon: const Icon(Icons.content_paste_rounded, size: 18),
+            label: Text('Paste code', style: text.labelLarge),
+          ),
+        ),
+      ],
     );
   }
 }

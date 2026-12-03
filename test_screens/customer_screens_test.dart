@@ -5,6 +5,7 @@ import 'package:velix_core/velix_core.dart';
 import 'package:velix_user/features/auth/identity_verification_screen.dart';
 import 'package:velix_user/features/auth/set_up_screen.dart';
 import 'package:velix_user/features/auth/user_create_account_screen.dart';
+import 'package:velix_user/features/auth/user_otp_verification_screen.dart';
 import 'package:velix_user/features/auth/user_sign_in_screen.dart';
 import 'package:velix_user/features/bookings/my_bookings_screen.dart';
 import 'package:velix_user/features/home/car_categories_screen.dart';
@@ -33,6 +34,7 @@ void main() {
     '02-onboarding': (() => const UserOnboardingScreen(), false, const []),
     '03-create-account': (() => const UserCreateAccountScreen(), false, const []),
     '04-sign-in': (() => const UserSignInScreen(), false, const []),
+    '04b-email-code': (() => const UserOtpVerificationScreen(email: 'adaeze.okafor@example.com'), false, const []),
     '05-set-up': (() => const SetUpScreen(), true, const []),
     '06-identity': (() => const IdentityVerificationScreen(), true, const []),
     '10-home': (() => const HomeDashboardScreen(), true, upcoming),

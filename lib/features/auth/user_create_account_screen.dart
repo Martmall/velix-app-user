@@ -1,4 +1,3 @@
-import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -19,8 +18,6 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
   final _emailController = TextEditingController();
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _isCustomerRole = true;
-  bool _obscurePassword = true;
   bool _agreeTerms = false;
   bool _isLoading = false;
   CountryCode _selectedCountry = CountryCode.defaultCountry;
@@ -38,10 +35,7 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
   Future<void> _submit() async {
     if (_formKey.currentState!.validate()) {
       if (!_agreeTerms) {
-        VelixToast.showInfo(
-          context,
-          'Please accept the Terms of Service & Privacy Policy to continue.',
-        );
+        VelixToast.showInfo(context, 'Please accept the terms and privacy policy to continue.');
         return;
       }
       setState(() => _isLoading = true);
@@ -51,13 +45,12 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
             ? rawPhone
             : '${_selectedCountry.dialCode} $rawPhone';
 
-        final role = _isCustomerRole ? UserRole.user : UserRole.partner;
         final result = await ref.read(authRepositoryProvider).registerUser(
           fullName: _nameController.text.trim(),
           email: _emailController.text.trim(),
           phone: formattedPhone,
           password: _passwordController.text,
-          role: role,
+          role: UserRole.user,
         );
 
         if (mounted) {
@@ -80,7 +73,7 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
       final user = await SocialAuthModal.show(
         context: context,
         provider: provider,
-        isPartner: !_isCustomerRole,
+        isPartner: false,
       );
       if (user != null && mounted) {
         // A Google account is already email-verified, so there is no code to confirm.
@@ -94,370 +87,124 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
   }
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final scaffoldBg = isDark ? VelixPalette.nightStone : VelixPalette.stone;
-    final cardBg = isDark ? VelixPalette.nightPaper : VelixPalette.paper;
-    final textColor = isDark ? VelixPalette.paper : VelixPalette.ink;
-    final subtextColor = isDark ? VelixPalette.nightMuted : VelixPalette.muted;
-    final borderColor = isDark ? VelixPalette.nightLine : VelixPalette.line;
-    final inputBg = isDark ? VelixPalette.nightStone3 : VelixPalette.stone;
-    final roleToggleBg = isDark ? VelixPalette.nightStone3 : VelixPalette.stone;
-
-    return Scaffold(
-      backgroundColor: scaffoldBg,
-      appBar: AppBar(
-        backgroundColor: cardBg,
-        elevation: 0,
-        leading: const Center(
-          child: VelixBackButton(fallbackRoute: AppRoutes.onboarding),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(isDark ? Icons.light_mode_outlined : Icons.brightness_2_outlined, color: textColor),
-            onPressed: () {
-              ref.read(appThemeModeProvider.notifier).state = isDark ? ThemeMode.light : ThemeMode.dark;
-            },
-          ),
-        ],
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              children: [
-                const VelixLogoHeader(),
-                const SizedBox(height: 20),
-                Text(
-                  _isCustomerRole ? 'Create Customer Account' : 'Create Partner Host Account',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: textColor,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _isCustomerRole
-                      ? "Join Nigeria's premium car rental platform"
-                      : "List your vehicles and earn daily with Velix Fleet",
-                  style: TextStyle(fontSize: 13, color: subtextColor),
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 20),
-                // Main Container Card
-                Container(
-                  padding: const EdgeInsets.all(22.0),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: borderColor),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Social Buttons Row
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => _socialSignUp('Google'),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                side: BorderSide(color: borderColor),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                backgroundColor: isDark ? VelixPalette.nightStone3 : VelixPalette.paper,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  const Text('G ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF4285F4))),
-                                  Text('Google', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: textColor)),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () => _socialSignUp('Apple'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: isDark ? VelixPalette.paper : VelixPalette.ink,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                elevation: 0,
-                              ),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.apple, color: isDark ? Colors.black : VelixPalette.paper, size: 20),
-                                  const SizedBox(width: 6),
-                                  Text('Apple', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.black : VelixPalette.paper)),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      Row(
-                        children: [
-                          Expanded(child: Divider(color: borderColor)),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Text('or continue with details', style: TextStyle(color: subtextColor, fontSize: 12)),
-                          ),
-                          Expanded(child: Divider(color: borderColor)),
-                        ],
-                      ),
-                      const SizedBox(height: 18),
-                      // Role Segmented Toggle
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: roleToggleBg,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: borderColor),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isCustomerRole = true),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: _isCustomerRole ? VelixPalette.copper : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.person_outline, size: 16, color: _isCustomerRole ? VelixPalette.paper : subtextColor),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        "I'm a Customer",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: _isCustomerRole ? VelixPalette.paper : subtextColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: GestureDetector(
-                                onTap: () => setState(() => _isCustomerRole = false),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: !_isCustomerRole ? VelixPalette.copper : Colors.transparent,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.directions_car_outlined, size: 16, color: !_isCustomerRole ? VelixPalette.paper : subtextColor),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        "I Own a Car",
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.bold,
-                                          color: !_isCustomerRole ? VelixPalette.paper : subtextColor,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      Text('Full Name', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _nameController,
-                        style: TextStyle(color: textColor, fontSize: 14),
-                        decoration: _buildInputDecoration('Enter your full name', inputBg, borderColor, subtextColor),
-                        validator: (val) => val == null || val.isEmpty ? 'Full name is required' : null,
-                      ),
-                      const SizedBox(height: 14),
-                      Text('Email Address', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        style: TextStyle(color: textColor, fontSize: 14),
-                        decoration: _buildInputDecoration('you@example.com', inputBg, borderColor, subtextColor),
-                        validator: (val) => val == null || val.isEmpty ? 'Email is required' : null,
-                      ),
-                      const SizedBox(height: 14),
-                      Text('Phone Number', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          GestureDetector(
-                            onTap: _pickCountryCode,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
-                              decoration: BoxDecoration(
-                                color: inputBg,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(color: borderColor),
-                              ),
-                              child: Row(
-                                children: [
-                                  Text(_selectedCountry.flag, style: const TextStyle(fontSize: 16)),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    _selectedCountry.dialCode,
-                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor),
-                                  ),
-                                  const SizedBox(width: 2),
-                                  Icon(Icons.keyboard_arrow_down, size: 16, color: subtextColor),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _phoneController,
-                              keyboardType: TextInputType.phone,
-                              style: TextStyle(color: textColor, fontSize: 14),
-                              decoration: _buildInputDecoration('0801 234 5678', inputBg, borderColor, subtextColor),
-                              validator: (val) => val == null || val.isEmpty ? 'Phone number required' : null,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Text('Password', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        style: TextStyle(color: textColor, fontSize: 14),
-                        decoration: _buildInputDecoration('Min. 8 characters', inputBg, borderColor, subtextColor).copyWith(
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              color: subtextColor,
-                              size: 20,
-                            ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                          ),
-                        ),
-                        validator: (val) => val == null || val.length < 8 ? 'Password must be at least 8 chars' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      // Terms Checkbox Row
-                      GestureDetector(
-                        onTap: () => setState(() => _agreeTerms = !_agreeTerms),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: Checkbox(
-                                value: _agreeTerms,
-                                activeColor: VelixPalette.copper,
-                                checkColor: VelixPalette.paper,
-                                side: BorderSide(color: subtextColor, width: 1.8),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5)),
-                                onChanged: (val) => setState(() => _agreeTerms = val ?? false),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text.rich(
-                                TextSpan(
-                                  text: 'I agree to Velix ',
-                                  style: TextStyle(fontSize: 12, color: subtextColor),
-                                  children: [
-                                    TextSpan(
-                                      text: 'Terms of Service',
-                                      style: const TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold),
-                                      recognizer: TapGestureRecognizer()
-                                        ..onTap = () => LegalTermsModal.showTermsOfService(context),
-                                    ),
-                                    const TextSpan(text: ' and '),
-                                    TextSpan(
-                                      text: 'Privacy Policy',
-                                      style: const TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold),
-                                      recognizer: TapGestureRecognizer()
-                                        ..onTap = () => LegalTermsModal.showPrivacyPolicy(context),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      PartnerOrangeButton(
-                        text: _isCustomerRole ? 'Create Customer Account' : 'Register Host Account',
-                        isLoading: _isLoading,
-                        onPressed: _submit,
-                      ),
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Already have an account? ', style: TextStyle(color: subtextColor, fontSize: 13)),
-                          GestureDetector(
-                            onTap: () => context.pushReplacement(AppRoutes.signIn),
-                            child: const Text('Login', style: TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold, fontSize: 13)),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _passwordController.dispose();
+    super.dispose();
   }
 
-  InputDecoration _buildInputDecoration(String hint, Color fillBg, Color borderColor, Color hintColor) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: TextStyle(color: hintColor, fontSize: 14),
-      filled: true,
-      fillColor: fillBg,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: borderColor),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: VelixPalette.copper, width: 1.5),
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: VelixTopBar(onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.onboarding)),
+      bottomNavigationBar: VelixDock(child: VelixButton('Create account', busy: _isLoading, onPressed: _submit)),
+      body: Form(
+        key: _formKey,
+        child: AutofillGroup(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              const VelixPageTitle(
+                'Create your account',
+                subtitle: "We'll email you a code to confirm it's you.",
+                padding: EdgeInsets.only(bottom: 24),
+              ),
+              VelixField(
+                label: 'Full name',
+                controller: _nameController,
+                textInputAction: TextInputAction.next,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                validator: (v) => (v ?? '').trim().length < 2 ? 'Enter your full name' : null,
+              ),
+              const SizedBox(height: 16),
+              VelixField(
+                label: 'Email',
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim()) ? null : 'Enter a valid email',
+              ),
+              const SizedBox(height: 16),
+              VelixField(
+                label: 'Phone number',
+                controller: _phoneController,
+                keyboardType: TextInputType.phone,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.telephoneNumberNational],
+                hint: '801 234 5678',
+                prefix: GestureDetector(
+                  onTap: _pickCountryCode,
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: Text('${_selectedCountry.dialCode} ▾', style: text.titleSmall!.copyWith(fontSize: 15)),
+                  ),
+                ),
+                validator: (v) => (v ?? '').replaceAll(RegExp(r'\D'), '').length < 7 ? 'Enter your phone number' : null,
+              ),
+              const SizedBox(height: 16),
+              VelixField(
+                label: 'Password',
+                controller: _passwordController,
+                password: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.newPassword],
+                helper: 'At least 8 characters',
+                validator: (v) => (v ?? '').length < 8 ? 'Use at least 8 characters' : null,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Checkbox(value: _agreeTerms, onChanged: (v) => setState(() => _agreeTerms = v ?? false)),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('I agree to the ', style: text.bodyMedium),
+                          InkWell(
+                            onTap: () => LegalTermsModal.showTermsOfService(context),
+                            child: Text('terms', style: text.bodyMedium!.copyWith(color: scheme.secondary, fontWeight: FontWeight.w700)),
+                          ),
+                          Text(' and ', style: text.bodyMedium),
+                          InkWell(
+                            onTap: () => LegalTermsModal.showPrivacyPolicy(context),
+                            child: Text('privacy policy', style: text.bodyMedium!.copyWith(color: scheme.secondary, fontWeight: FontWeight.w700)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const VelixOrDivider('or'),
+              const SizedBox(height: 16),
+              VelixButton.outlined('Continue with Google', onPressed: _isLoading ? null : () => _socialSignUp('google')),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('Already have an account?', style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant)),
+                  VelixButton.quiet('Sign in', onPressed: () => context.pushReplacement(AppRoutes.signIn)),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Own cars you want to rent out? Partners sign up in the Velix Partner app.',
+                textAlign: TextAlign.center,
+                style: text.bodySmall!.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

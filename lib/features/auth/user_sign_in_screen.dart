@@ -16,7 +16,6 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-  bool _obscurePassword = true;
   bool _isLoading = false;
   bool _biometricsEnabled = false;
 
@@ -66,11 +65,7 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
     }
   }
 
-  Future<void> _socialSignIn(String provider) async {
-    if (provider.toLowerCase() != 'google') {
-      VelixToast.showInfo(context, 'Apple sign-in isn\'t available yet. Please use Google or email.');
-      return;
-    }
+  Future<void> _googleSignIn() async {
     setState(() => _isLoading = true);
     final ok = await ref.read(userAuthProvider.notifier).signInWithGoogle();
     if (!mounted) return;
@@ -92,11 +87,7 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
     if (!isEnabled || enrolledEmail == null || enrolledEmail.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Biometric login is not enabled on this device. Please sign in with your email & password first and toggle on Biometrics in Settings.',
-          ),
-          backgroundColor: VelixPalette.copper,
-          behavior: SnackBarBehavior.floating,
+          content: Text('Fingerprint sign-in is off on this phone. Sign in with your password, then turn it on in Account.'),
           duration: Duration(seconds: 4),
         ),
       );
@@ -105,9 +96,9 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
 
     final success = await BiometricAuthService.authenticate(
       context: context,
-      title: 'Biometric Sign In',
-      localizedReason: 'Scan fingerprint to verify account: $enrolledEmail',
-      actionName: 'Sign In as ${enrolledName ?? "User"}',
+      title: 'Sign in with your fingerprint',
+      localizedReason: 'Sign in as $enrolledEmail',
+      actionName: 'Sign in as ${enrolledName ?? enrolledEmail}',
     );
 
     if (!success || !mounted) return;
@@ -126,246 +117,53 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      backgroundColor: VelixPalette.stone,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                const SizedBox(height: 10),
-                const VelixLogoHeader(),
-                const SizedBox(height: 28),
-                const Text(
-                  'Welcome Back',
-                  style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.bold,
-                    color: VelixPalette.ink,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Sign In To Your Account',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: VelixPalette.muted,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Elevated White Container Card
-                Container(
-                  padding: const EdgeInsets.all(24.0),
-                  decoration: BoxDecoration(
-                    color: VelixPalette.paper,
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        blurRadius: 20,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Email Address',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: VelixPalette.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        style: const TextStyle(color: VelixPalette.ink, fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: 'name@example.com',
-                          hintStyle: const TextStyle(color: VelixPalette.lineStrong, fontSize: 14),
-                          filled: true,
-                          fillColor: VelixPalette.stone,
-                          prefixIcon: const Icon(Icons.mail_outline, color: VelixPalette.muted, size: 20),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.line),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.line),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.copper, width: 1.5),
-                          ),
-                        ),
-                        validator: (val) => val == null || val.isEmpty ? 'Email is required' : null,
-                      ),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Password',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                          color: VelixPalette.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _passwordController,
-                        obscureText: _obscurePassword,
-                        style: const TextStyle(color: VelixPalette.ink, fontSize: 14),
-                        decoration: InputDecoration(
-                          hintText: 'Enter your password',
-                          hintStyle: const TextStyle(color: VelixPalette.lineStrong, fontSize: 14),
-                          filled: true,
-                          fillColor: VelixPalette.stone,
-                          prefixIcon: const Icon(Icons.lock_outline, color: VelixPalette.muted, size: 20),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                              color: VelixPalette.muted,
-                              size: 20,
-                            ),
-                            onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.line),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.line),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: VelixPalette.copper, width: 1.5),
-                          ),
-                        ),
-                        validator: (val) => val == null || val.length < 6 ? 'Password required' : null,
-                      ),
-                      const SizedBox(height: 20),
-                      const Row(
-                        children: [
-                          Expanded(child: Divider(color: VelixPalette.line)),
-                          Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 8.0),
-                            child: Text(
-                              'or continue with',
-                              style: TextStyle(color: VelixPalette.muted, fontSize: 12),
-                            ),
-                          ),
-                          Expanded(child: Divider(color: VelixPalette.line)),
-                        ],
-                      ),
-                      const SizedBox(height: 20),
-                      // Social Buttons Row (redirects to Create Account)
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton(
-                              onPressed: () => _socialSignIn('Google'),
-                              style: OutlinedButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                side: const BorderSide(color: VelixPalette.line),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    'G ',
-                                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                                  ),
-                                  Text(
-                                    'Google',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton(
-                              onPressed: () => _socialSignIn('Apple'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: VelixPalette.ink,
-                                padding: const EdgeInsets.symmetric(vertical: 12),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                elevation: 0,
-                              ),
-                              child: const Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(Icons.apple, color: VelixPalette.paper, size: 20),
-                                  SizedBox(width: 6),
-                                  Text(
-                                    'Apple',
-                                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: VelixPalette.paper),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 32),
-                      PartnerOrangeButton(
-                        text: 'Sign In',
-                        isLoading: _isLoading,
-                        onPressed: _submit,
-                      ),
-                      if (_biometricsEnabled) ...[
-                        const SizedBox(height: 12),
-                        OutlinedButton.icon(
-                          onPressed: _handleBiometricSignIn,
-                          icon: const Icon(Icons.fingerprint_rounded, color: VelixPalette.copper, size: 22),
-                          label: const Text(
-                            'Sign In with Biometrics / Fingerprint',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(48),
-                            side: const BorderSide(color: VelixPalette.line),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Not registered yet? ',
-                            style: TextStyle(color: VelixPalette.muted, fontSize: 13),
-                          ),
-                          GestureDetector(
-                            onTap: () => context.pushReplacement(AppRoutes.createAccount),
-                            child: const Text(
-                              'Get Started',
-                              style: TextStyle(
-                                color: VelixPalette.copper,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
+      appBar: VelixTopBar(onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.onboarding)),
+      bottomNavigationBar: VelixDock(child: VelixButton('Sign in', busy: _isLoading, onPressed: _submit)),
+      body: Form(
+        key: _formKey,
+        child: AutofillGroup(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+            children: [
+              const VelixPageTitle('Welcome back', subtitle: 'Sign in to request cars and see your bookings.', padding: EdgeInsets.only(bottom: 24)),
+              VelixField(
+                label: 'Email',
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                autofillHints: const [AutofillHints.email],
+                validator: (v) => (v ?? '').trim().contains('@') ? null : 'Enter your email',
+              ),
+              const SizedBox(height: 16),
+              VelixField(
+                label: 'Password',
+                controller: _passwordController,
+                password: true,
+                textInputAction: TextInputAction.done,
+                autofillHints: const [AutofillHints.password],
+                onSubmitted: (_) => _submit(),
+                validator: (v) => (v ?? '').isEmpty ? 'Enter your password' : null,
+              ),
+              if (_biometricsEnabled) ...[
+                const SizedBox(height: 16),
+                VelixButton.outlined('Use fingerprint', icon: Icons.fingerprint_rounded, onPressed: _isLoading ? null : _handleBiometricSignIn),
               ],
-            ),
+              const SizedBox(height: 24),
+              const VelixOrDivider('or'),
+              const SizedBox(height: 16),
+              VelixButton.outlined('Continue with Google', onPressed: _isLoading ? null : _googleSignIn),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text('New to Velix?', style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant)),
+                  VelixButton.quiet('Create an account', onPressed: () => context.pushReplacement(AppRoutes.createAccount)),
+                ],
+              ),
+            ],
           ),
         ),
       ),
