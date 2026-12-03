@@ -128,6 +128,7 @@ Future<void> setUpShots() async {
     if (f.existsSync()) photos.add(f.readAsBytesSync());
   }
   HttpOverrides.global = _PhotoHttpOverrides(photos);
+  // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   // Secure storage and other plugins: answer every platform call with null.
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
