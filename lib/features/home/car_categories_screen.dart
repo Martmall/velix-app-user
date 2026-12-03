@@ -42,7 +42,7 @@ class CarCategoriesScreen extends ConsumerWidget {
             itemCount: types.length,
             itemBuilder: (_, i) {
               final type = types[i];
-              final ofType = cars.where((c) => c.category == type).toList();
+              final ofType = cars.where((c) => c.categoryLabel == type).toList();
               final from = ofType.map((c) => c.pricePerDay).reduce((a, b) => a < b ? a : b);
               return Material(
                 color: scheme.surfaceContainerLowest,

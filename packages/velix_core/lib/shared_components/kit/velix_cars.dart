@@ -103,7 +103,7 @@ class CarResultRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final scheme = Theme.of(context).colorScheme;
-    final meta = [car.category, car.transmission, if (car.seats > 0) '${car.seats} seats'].where((s) => s.isNotEmpty).join(' · ');
+    final meta = [car.categoryLabel, car.transmission, if (car.seats > 0) '${car.seats} seats'].where((s) => s.isNotEmpty).join(' · ');
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(VelixRadius.card),

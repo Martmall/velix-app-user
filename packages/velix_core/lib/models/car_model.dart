@@ -28,6 +28,19 @@ class CarModel {
   final int? year;
   final String? description;
 
+  /// The listing's raw state (AVAILABLE, UNAVAILABLE, BOOKED, MAINTENANCE, INACTIVE).
+  final String status;
+
+  /// Velix's review of the listing: PENDING, APPROVED or REJECTED (null from older servers).
+  final String? moderationStatus;
+  final String? moderationReason;
+
+  bool get awaitingReview => moderationStatus == 'PENDING';
+
+  /// The car type as people read it ("Van / Minibus"), from the API's code ("VAN_MINIBUS").
+  String get categoryLabel => carCategoryLabel(category);
+  bool get refused => moderationStatus == 'REJECTED';
+
   CarModel({
     required this.id,
     required this.name,
@@ -54,6 +67,9 @@ class CarModel {
     this.locationId,
     this.year,
     this.description,
+    this.status = 'AVAILABLE',
+    this.moderationStatus,
+    this.moderationReason,
   });
 
   /// Parses the backend's vehicle shape (GET /vehicle-list, /vehicle-detail, /provider-vehicles).
@@ -70,7 +86,8 @@ class CarModel {
         ? (json['images'] as List).map((u) => AppConfig.resolveUrl(u.toString())).toList()
         : <String>[];
     final mainImage = json['main_image'] != null ? AppConfig.resolveUrl(json['main_image'].toString()) : null;
-    final img = mainImage ?? (images.isNotEmpty ? images.first : _getDefaultCarImage(name, brand, category));
+    // No photo means no photo: screens show a neutral placeholder, never a stock picture of another car.
+    final img = mainImage ?? (images.isNotEmpty ? images.first : '');
 
     final location = json['location'] is Map ? json['location'] as Map : null;
     final address = location?['address']?.toString() ?? '';
@@ -99,39 +116,20 @@ class CarModel {
       features: (json['features'] is List)
           ? (json['features'] as List).map((f) => f.toString()).where((f) => f.isNotEmpty).toList()
           : const [],
-      galleryImages: images.isNotEmpty ? images : [img],
+      galleryImages: images.isNotEmpty ? images : (img.isEmpty ? const [] : [img]),
       licensePlate: json['plate_number']?.toString(),
       locationId: location?['id']?.toString(),
       year: (json['year'] as num?)?.toInt(),
       description: json['description']?.toString(),
+      status: status.isEmpty ? 'AVAILABLE' : status,
+      moderationStatus: json['moderation_status']?.toString().toUpperCase(),
+      moderationReason: json['moderation_reason']?.toString(),
     );
   }
 
   static String _titleCase(String value) =>
       value.isEmpty ? value : value[0].toUpperCase() + value.substring(1).toLowerCase();
 
-  static String _getDefaultCarImage(String name, String brand, String category) {
-    final nameLower = name.toLowerCase();
-    final brandLower = brand.toLowerCase();
-    final catLower = category.toLowerCase();
-
-    if (brandLower.contains('mercedes') || nameLower.contains('benz') || nameLower.contains('gle') || nameLower.contains('c-class') || nameLower.contains('s-class')) {
-      return 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85';
-    } else if (brandLower.contains('toyota') || nameLower.contains('camry') || nameLower.contains('venza') || nameLower.contains('land cruiser') || nameLower.contains('corolla')) {
-      return 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=1200&q=85';
-    } else if (brandLower.contains('range') || brandLower.contains('land rover') || nameLower.contains('velar') || catLower.contains('luxury')) {
-      return 'https://images.unsplash.com/photo-1606664515524-ed2f786a0bd6?auto=format&fit=crop&w=1200&q=85';
-    } else if (brandLower.contains('tesla') || catLower.contains('electric')) {
-      return 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1200&q=85';
-    } else if (brandLower.contains('bmw')) {
-      return 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1200&q=85';
-    } else if (brandLower.contains('porsche') || catLower.contains('sports')) {
-      return 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=1200&q=85';
-    } else if (catLower.contains('suv')) {
-      return 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1200&q=85';
-    }
-    return 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=1200&q=85';
-  }
 
   Map<String, dynamic> toJson() {
     return {
@@ -190,6 +188,9 @@ class CarModel {
     String? locationId,
     int? year,
     String? description,
+    String? status,
+    String? moderationStatus,
+    String? moderationReason,
   }) {
     return CarModel(
       id: id ?? this.id,
@@ -217,6 +218,27 @@ class CarModel {
       locationId: locationId ?? this.locationId,
       year: year ?? this.year,
       description: description ?? this.description,
+      status: status ?? this.status,
+      moderationStatus: moderationStatus ?? this.moderationStatus,
+      moderationReason: moderationReason ?? this.moderationReason,
     );
   }
+}
+
+/// The backend's VehicleCategory codes, with the labels the web app uses. Unknown values are
+/// title-cased rather than shown raw.
+String carCategoryLabel(String code) {
+  const labels = {
+    'SEDAN': 'Sedan',
+    'SUV': 'SUV',
+    'HATCHBACK': 'Hatchback',
+    'LUXURY': 'Luxury',
+    'VAN_MINIBUS': 'Van / Minibus',
+    'PICKUP_TRUCK': 'Pickup truck',
+  };
+  final key = code.trim().toUpperCase();
+  if (labels.containsKey(key)) return labels[key]!;
+  if (key.isEmpty) return '';
+  final words = key.split('_').map((w) => w.isEmpty ? w : w[0] + w.substring(1).toLowerCase()).join(' ');
+  return words;
 }

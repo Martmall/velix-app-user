@@ -100,6 +100,29 @@ void main() {
       expect(car.rating, 0);
       expect(car.features, isEmpty);
     });
+
+    test('car types read as words, not API codes', () {
+      expect(CarModel.fromJson({...vehicleJson, 'category': 'VAN_MINIBUS'}).categoryLabel, 'Van / Minibus');
+      expect(CarModel.fromJson({...vehicleJson, 'category': 'SUV'}).categoryLabel, 'SUV');
+      expect(carCategoryLabel('CONVERTIBLE'), 'Convertible');
+    });
+
+    test('a car with no photos has no photo, not a stock picture of another car', () {
+      final car = CarModel.fromJson({...vehicleJson, 'images': [], 'photos': [], 'image': null, 'primary_image': null});
+      expect(car.imageUrl, isEmpty);
+      expect(car.galleryImages, isEmpty);
+    });
+
+    test("reads the listing's review state, for the partner's own cars", () {
+      final pending = CarModel.fromJson({...vehicleJson, 'moderation_status': 'PENDING'});
+      expect(pending.awaitingReview, isTrue);
+      final refused = CarModel.fromJson({...vehicleJson, 'moderation_status': 'REJECTED', 'moderation_reason': 'Photos are blurry'});
+      expect(refused.refused, isTrue);
+      expect(refused.moderationReason, 'Photos are blurry');
+      // Older servers don't send it: not "waiting", not "refused".
+      expect(CarModel.fromJson(vehicleJson).moderationStatus, isNull);
+      expect(CarModel.fromJson({...vehicleJson, 'status': 'MAINTENANCE'}).status, 'MAINTENANCE');
+    });
   });
 
   group('BookingModel.fromJson', () {

@@ -174,7 +174,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            car?.imageUrl ?? CarImageCatalog.mercedesGLE,
+                            car?.imageUrl ?? '',
                             width: 75,
                             height: 55,
                             fit: BoxFit.cover,
@@ -193,7 +193,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
                             children: [
                               Text(car?.name ?? 'Mercedes-Benz GLE 450', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: VelixPalette.paper)),
                               const SizedBox(height: 4),
-                              Text('${car?.brand ?? "Mercedes"} · ${car?.category ?? "Luxury SUV"}', style: const TextStyle(fontSize: 11, color: Colors.white70)),
+                              Text([car?.brand ?? '', car?.categoryLabel ?? ''].where((s) => s.isNotEmpty).join(' · '), style: const TextStyle(fontSize: 11, color: Colors.white70)),
                               const SizedBox(height: 4),
                               Text('${formatNaira((car?.pricePerDay ?? 48000))}/day', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.copperSoft)),
                             ],
