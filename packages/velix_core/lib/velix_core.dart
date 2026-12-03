@@ -62,3 +62,10 @@ export 'shared_components/modals/legal_terms_modal.dart';
 export 'shared_components/payments/flutterwave_checkout_screen.dart';
 export 'shared_components/ticket/claim_ticket.dart';
 export 'shared_components/time/countdown.dart';
+export 'shared_components/kit/velix_buttons.dart';
+export 'shared_components/kit/velix_cars.dart';
+export 'shared_components/kit/velix_fields.dart';
+export 'shared_components/kit/velix_layout.dart';
+export 'shared_components/kit/velix_navigation.dart';
+export 'shared_components/kit/velix_states.dart';
+

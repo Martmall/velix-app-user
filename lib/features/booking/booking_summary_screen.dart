@@ -98,7 +98,7 @@ class _BookingSummaryScreenState extends ConsumerState<BookingSummaryScreen> {
           ElevatedButton(
             onPressed: () {
               Navigator.pop(dialogCtx);
-              context.go(AppRoutes.identityVerification);
+              context.push(AppRoutes.identityVerification);
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: VelixPalette.copper,

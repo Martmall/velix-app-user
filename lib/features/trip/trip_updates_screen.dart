@@ -341,22 +341,6 @@ class _TripUpdatesScreenState extends ConsumerState<TripUpdatesScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        height: 65,
-        decoration: const BoxDecoration(
-          color: VelixPalette.ink,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _buildNavItem(Icons.calendar_month, 'Bookings', true, () => context.go(AppRoutes.myBookings)),
-            _buildNavItem(Icons.search, 'Search', false, () => context.go(AppRoutes.carListing)),
-            _buildNavItem(Icons.home_filled, 'Home', false, () => context.go(AppRoutes.home)),
-            _buildNavItem(Icons.favorite_border, 'Saved', false, () => context.go(AppRoutes.favorites)),
-            _buildNavItem(Icons.person_outline, 'Profile', false, () => context.go(AppRoutes.userProfile)),
-          ],
-        ),
-      ),
     );
   }
 
@@ -384,23 +368,4 @@ class _TripUpdatesScreenState extends ConsumerState<TripUpdatesScreen> {
     );
   }
 
-  Widget _buildNavItem(IconData icon, String label, bool isActive, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: isActive ? VelixPalette.copper : Colors.transparent,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: VelixPalette.paper, size: 18),
-          ),
-          Text(label, style: const TextStyle(fontSize: 9, color: Colors.white70)),
-        ],
-      ),
-    );
-  }
 }

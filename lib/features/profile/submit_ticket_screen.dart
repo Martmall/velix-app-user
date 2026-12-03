@@ -22,17 +22,11 @@ class _SubmitTicketScreenState extends ConsumerState<SubmitTicketScreen> {
 
   final List<String> _categories = [
     'Booking & Scheduling',
-    'Vehicle Keyless Access',
     'Billing & Invoicing',
     'Vehicle Condition & Damage',
     'Refund & Cancellation',
     'Account & Verification',
   ];
-
-  Future<void> _pickAttachment() async {
-    // The helpdesk API stores an attachment URL but there is no upload endpoint for it yet.
-    VelixToast.showInfo(context, 'Attachments are coming soon -- please describe the issue in the message.');
-  }
 
   void _submit() async {
     if (!_formKey.currentState!.validate()) return;
@@ -48,7 +42,8 @@ class _SubmitTicketScreenState extends ConsumerState<SubmitTicketScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         VelixToast.showSuccess(context, 'Ticket submitted. Our support team will reply here.');
-        context.go(AppRoutes.helpSupport);
+        // Back to Help, where it was opened from (never a fresh stack, or Back would close the app).
+        context.canPop() ? context.pop() : context.go(AppRoutes.helpSupport);
       }
     } catch (e) {
       if (mounted) {
@@ -60,172 +55,53 @@ class _SubmitTicketScreenState extends ConsumerState<SubmitTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? VelixPalette.nightStone : VelixPalette.stone;
-    final cardBg = isDark ? VelixPalette.nightPaper : VelixPalette.paper;
-    final textColor = isDark ? VelixPalette.paper : VelixPalette.ink;
-    final subtextColor = isDark ? VelixPalette.nightMuted : VelixPalette.muted;
-    final inputBg = isDark ? VelixPalette.nightStone : VelixPalette.stone;
-    final borderColor = isDark ? VelixPalette.nightLine : VelixPalette.line;
-
     return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: cardBg,
-        elevation: 0,
-        centerTitle: true,
-        leading: const Center(
-          child: VelixBackButton(fallbackRoute: AppRoutes.helpSupport),
-        ),
-        title: Text(
-          'Submit Support Ticket',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      appBar: const VelixTopBar(title: 'Open a ticket'),
+      bottomNavigationBar: VelixDock(child: VelixButton('Send ticket', busy: _isLoading, onPressed: _submit)),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Text(
+              "Tell us what happened. We reply in your support messages, usually within a few hours.",
+              style: Theme.of(context)
+                  .textTheme
+                  .bodyMedium!
+                  .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+            ),
+            const SizedBox(height: 20),
+            Text('What is it about?', style: Theme.of(context).textTheme.labelMedium),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                Text(
-                  'Open Support Case',
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: textColor),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Our dedicated concierge team is active 24/7 to resolve any issue promptly.',
-                  style: TextStyle(fontSize: 13, color: subtextColor),
-                ),
-                const SizedBox(height: 20),
-                // Card Container
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: cardBg,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: borderColor),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Category', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 8),
-                      DropdownButtonFormField<String>(
-                        initialValue: _selectedCategory,
-                        dropdownColor: cardBg,
-                        style: TextStyle(color: textColor, fontSize: 14),
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: inputBg,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                        ),
-                        items: _categories
-                            .map((c) => DropdownMenuItem(value: c, child: Text(c, style: TextStyle(color: textColor))))
-                            .toList(),
-                        onChanged: (val) => setState(() => _selectedCategory = val!),
-                      ),
-                      const SizedBox(height: 18),
-                      Text('Subject', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _subjectController,
-                        style: TextStyle(color: textColor),
-                        decoration: InputDecoration(
-                          hintText: 'Brief summary of the issue...',
-                          hintStyle: TextStyle(color: isDark ? VelixPalette.nightMuted : VelixPalette.lineStrong, fontSize: 13),
-                          filled: true,
-                          fillColor: inputBg,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                        ),
-                        validator: (value) => (value == null || value.trim().isEmpty) ? 'Please enter a subject' : null,
-                      ),
-                      const SizedBox(height: 18),
-                      Text('Description', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _descriptionController,
-                        maxLines: 4,
-                        style: TextStyle(color: textColor),
-                        decoration: InputDecoration(
-                          hintText: 'Provide as many details as possible (booking ID, car model, location, etc.)...',
-                          hintStyle: TextStyle(color: isDark ? VelixPalette.nightMuted : VelixPalette.lineStrong, fontSize: 13),
-                          filled: true,
-                          fillColor: inputBg,
-                          contentPadding: const EdgeInsets.all(16),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: borderColor)),
-                        ),
-                        validator: (value) => (value == null || value.trim().isEmpty) ? 'Please describe your issue' : null,
-                      ),
-                      const SizedBox(height: 18),
-                      Text('Attachment (Optional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: textColor)),
-                      const SizedBox(height: 8),
-                      GestureDetector(
-                        onTap: _pickAttachment,
-                        child: Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: inputBg,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: _attachmentUrl != null ? VelixPalette.go : borderColor,
-                              style: BorderStyle.solid,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Icon(
-                                _attachmentUrl != null ? Icons.check_circle : Icons.attach_file,
-                                color: _attachmentUrl != null ? VelixPalette.go : VelixPalette.copper,
-                                size: 20,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                _attachmentUrl != null ? 'File Attached (Tap to change)' : 'Upload Receipt / Screenshot',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: _attachmentUrl != null ? VelixPalette.go : textColor,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: _isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: VelixPalette.copper,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      elevation: 0,
-                    ),
-                    child: _isLoading
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: VelixPalette.paper, strokeWidth: 2))
-                        : const Text(
-                            'Submit Ticket to Support',
-                            style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: VelixPalette.paper),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 20),
+                for (final c in _categories)
+                  ChoiceChip(
+                      label: Text(c),
+                      selected: c == _selectedCategory,
+                      onSelected: (_) => setState(() => _selectedCategory = c)),
               ],
             ),
-          ),
+            const SizedBox(height: 20),
+            VelixField(
+              label: 'Subject',
+              controller: _subjectController,
+              hint: 'A short summary',
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) => (v ?? '').trim().length < 4 ? 'Add a short summary' : null,
+            ),
+            const SizedBox(height: 16),
+            VelixField(
+              label: 'Details',
+              controller: _descriptionController,
+              hint: 'What happened, and your booking number if it is about a booking',
+              maxLines: 6,
+              textCapitalization: TextCapitalization.sentences,
+              validator: (v) => (v ?? '').trim().length < 10 ? 'Tell us a little more' : null,
+            ),
+          ],
         ),
       ),
     );

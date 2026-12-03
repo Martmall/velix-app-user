@@ -64,7 +64,7 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
           setState(() => _isLoading = false);
           VelixToast.showSuccess(context, result.message);
           // No session yet: the account becomes usable once the emailed code is confirmed.
-          context.go(AppRoutes.otpVerification, extra: result.email);
+          context.push(AppRoutes.otpVerification, extra: result.email);
         }
       } catch (e) {
         if (mounted) {
@@ -424,7 +424,7 @@ class _UserCreateAccountScreenState extends ConsumerState<UserCreateAccountScree
                         children: [
                           Text('Already have an account? ', style: TextStyle(color: subtextColor, fontSize: 13)),
                           GestureDetector(
-                            onTap: () => context.go(AppRoutes.signIn),
+                            onTap: () => context.pushReplacement(AppRoutes.signIn),
                             child: const Text('Login', style: TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold, fontSize: 13)),
                           ),
                         ],

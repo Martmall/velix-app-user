@@ -365,3 +365,23 @@ final lastCompletedTripProvider = Provider<BookingModel?>((ref) {
     ..sort((a, b) => b.endDate.compareTo(a.endDate));
   return completed.isEmpty ? null : completed.first;
 });
+
+/// Saved cars, kept on this phone (the backend has no favourites). Invalidated by
+/// [toggleFavorite], so a heart shows everywhere at once.
+final favoriteIdsProvider = FutureProvider<Set<String>>((ref) => ref.watch(vehicleRepositoryProvider).getFavoriteIds());
+
+Future<void> toggleFavorite(WidgetRef ref, String carId) async {
+  await ref.read(vehicleRepositoryProvider).toggleFavorite(carId);
+  ref.invalidate(favoriteIdsProvider);
+}
+
+/// The booking that needs the customer's attention first, for the Explore screen: an active
+/// trip, then a payment due, then a request waiting for the partner, then the next confirmed one.
+final nextBookingProvider = Provider<BookingModel?>((ref) {
+  final bookings = ref.watch(userBookingsProvider).valueOrNull ?? const <BookingModel>[];
+  for (final status in [BookingStatus.active, BookingStatus.awaitingPayment, BookingStatus.awaitingPartner, BookingStatus.confirmed]) {
+    final matching = bookings.where((b) => b.status == status).toList()..sort((a, b) => a.startDate.compareTo(b.startDate));
+    if (matching.isNotEmpty) return matching.first;
+  }
+  return null;
+});

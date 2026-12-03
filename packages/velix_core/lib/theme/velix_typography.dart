@@ -10,10 +10,14 @@ abstract final class VelixTypography {
   static const String data = 'packages/velix_core/RedHatMono';
   static const List<FontFeature> _tnum = [FontFeature.tabularFigures()];
 
+  /// For the one glyph neither face has (₦): the system sans on Android.
+  static const List<String> fallback = ['Roboto', 'sans-serif'];
+
   static TextTheme textTheme(Color onSurface, Color onSurfaceVariant) {
     TextStyle s(double size, FontWeight weight, double height, [double tracking = 0]) =>
         TextStyle(
           fontFamily: ui,
+          fontFamilyFallback: fallback,
           fontSize: size,
           fontWeight: weight,
           height: height,
@@ -45,6 +49,7 @@ abstract final class VelixTypography {
   /// Pickup code: 40, tracking 0.18em, grouped in threes.
   static const TextStyle dataLarge = TextStyle(
     fontFamily: data,
+    fontFamilyFallback: fallback,
     fontSize: 40,
     fontWeight: FontWeight.w700,
     height: 1,
@@ -54,6 +59,7 @@ abstract final class VelixTypography {
 
   static const TextStyle dataMedium = TextStyle(
     fontFamily: data,
+    fontFamilyFallback: fallback,
     fontSize: 14,
     fontWeight: FontWeight.w600,
     height: 1.3,
@@ -63,6 +69,7 @@ abstract final class VelixTypography {
   /// Claim-number tag.
   static const TextStyle dataSmall = TextStyle(
     fontFamily: data,
+    fontFamilyFallback: fallback,
     fontSize: 11,
     fontWeight: FontWeight.w600,
     height: 1.2,
@@ -72,5 +79,5 @@ abstract final class VelixTypography {
 
   /// Inline numbers (`.num` on web): the mono face at the surrounding size.
   static TextStyle number(TextStyle base, {FontWeight weight = FontWeight.w600}) =>
-      base.copyWith(fontFamily: data, fontWeight: weight, fontFeatures: _tnum);
+      base.copyWith(fontFamily: data, fontFamilyFallback: fallback, fontWeight: weight, fontFeatures: _tnum);
 }
