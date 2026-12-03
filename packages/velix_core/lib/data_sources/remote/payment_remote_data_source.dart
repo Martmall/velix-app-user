@@ -112,16 +112,18 @@ class PaymentRemoteDataSource {
 
   WalletTransactionModel _withdrawal(Map<String, dynamic> json) {
     final status = '${json['status'] ?? 'PENDING'}'.toUpperCase();
+    // A settlement batch payout (backend settlement.service.ts) or a withdrawal the partner asked for.
+    final scheduled = json['provider'] == 'settlement';
     return WalletTransactionModel(
       id: '${json['id'] ?? ''}',
-      title: 'Withdrawal',
+      title: scheduled ? 'Scheduled payout' : 'Withdrawal',
       amount: (json['amount'] as num?)?.toDouble() ?? 0,
       isCredit: false,
       timestamp: DateTime.tryParse('${json['createdAt'] ?? ''}')?.toLocal() ?? DateTime.now(),
       reference: '${json['reference'] ?? ''}',
       status: switch (status) {
         'PAID' => 'Completed',
-        'FAILED' => 'Rejected',
+        'FAILED' => scheduled ? 'Back on your balance' : 'Rejected',
         'REFUNDED' => 'Refunded',
         _ => 'Pending',
       },

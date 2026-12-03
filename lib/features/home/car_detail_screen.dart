@@ -146,7 +146,7 @@ class _CarDetailScreenState extends ConsumerState<CarDetailScreen> {
                             Text(car.year != null ? '${car.name} ${car.year}' : car.name, style: text.headlineSmall),
                             const SizedBox(height: 4),
                             Text(
-                              [car.category, car.location].where((s) => s.isNotEmpty).join(' · '),
+                              [car.categoryLabel, car.location].where((s) => s.isNotEmpty).join(' · '),
                               style: text.bodySmall!.copyWith(color: scheme.onSurfaceVariant),
                             ),
                             const SizedBox(height: 10),

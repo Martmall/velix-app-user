@@ -19,11 +19,11 @@ enum CarSort {
   final String label;
 }
 
-/// The car types present in [cars], most common first.
+/// The car types present in [cars] (as people read them), most common first.
 List<String> carTypes(List<CarModel> cars) {
   final counts = <String, int>{};
   for (final c in cars) {
-    if (c.category.trim().isNotEmpty) counts.update(c.category, (n) => n + 1, ifAbsent: () => 1);
+    if (c.categoryLabel.isNotEmpty) counts.update(c.categoryLabel, (n) => n + 1, ifAbsent: () => 1);
   }
   return counts.keys.toList()..sort((a, b) => counts[b]!.compareTo(counts[a]!));
 }
@@ -38,8 +38,8 @@ List<CarModel> applyCarFilters(
   final q = search.trim().toLowerCase();
   final out = cars.where((c) {
     if (city != anyCity && !c.location.toLowerCase().contains(city.toLowerCase())) return false;
-    if (type != anyType && c.category != type) return false;
-    if (q.isNotEmpty && !'${c.name} ${c.brand} ${c.category} ${c.location}'.toLowerCase().contains(q)) return false;
+    if (type != anyType && c.categoryLabel != type) return false;
+    if (q.isNotEmpty && !'${c.name} ${c.brand} ${c.categoryLabel} ${c.location}'.toLowerCase().contains(q)) return false;
     return true;
   }).toList();
   switch (sort) {

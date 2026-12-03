@@ -162,7 +162,7 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
                         ClipRRect(
                           borderRadius: BorderRadius.circular(12),
                           child: Image.network(
-                            car?.imageUrl ?? CarImageCatalog.mercedesGLE,
+                            car?.imageUrl ?? '',
                             width: 80,
                             height: 60,
                             fit: BoxFit.cover,
@@ -187,7 +187,7 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${car?.category ?? 'SUV'} • ${car?.transmission ?? 'Automatic'}',
+                                [car?.categoryLabel ?? '', car?.transmission ?? ''].where((s) => s.isNotEmpty).join(' • '),
                                 style: const TextStyle(fontSize: 10, color: VelixPalette.lineStrong),
                               ),
                               const SizedBox(height: 4),

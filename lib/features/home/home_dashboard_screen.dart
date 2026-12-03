@@ -160,7 +160,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
               children: [
                 for (final type in types) ...[
                   ActionChip(
-                    label: Text('$type  ${cars.where((c) => c.category == type).length}'),
+                    label: Text('$type  ${cars.where((c) => c.categoryLabel == type).length}'),
                     onPressed: () => context.push(carListingLocation(type: type)),
                   ),
                   const SizedBox(width: 8),
