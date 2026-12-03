@@ -46,3 +46,6 @@ app.*.map.json
 
 # velix_core test/analyze output
 /packages/velix_core/build/
+
+# Redesign screenshots (test_screens), kept out of git
+test_screens/shots/

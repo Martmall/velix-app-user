@@ -25,7 +25,6 @@ class _LiveChatScreenState extends ConsumerState<LiveChatScreen> {
   late bool _isHostChat;
   late String _title;
   late String _subtitle;
-  late String _avatar;
 
   @override
   void initState() {
@@ -35,8 +34,9 @@ class _LiveChatScreenState extends ConsumerState<LiveChatScreen> {
     _isHostChat = widget.extra?['isHost'] == true;
     final carName = widget.extra?['carName'] as String?;
     _title = 'Velix Support';
-    _subtitle = _isHostChat && carName != null ? 'About $carName -- we\'ll relay to your host' : 'We usually reply within a few hours';
-    _avatar = '';
+    _subtitle = _isHostChat && carName != null
+        ? 'About $carName -- we\'ll relay to your host'
+        : 'We usually reply within a few hours';
     _load();
     _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
@@ -92,130 +92,78 @@ class _LiveChatScreenState extends ConsumerState<LiveChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? VelixPalette.nightStone : VelixPalette.stone;
-    final cardBg = isDark ? VelixPalette.nightPaper : VelixPalette.paper;
-    final textColor = isDark ? VelixPalette.paper : VelixPalette.ink;
-    final subtextColor = isDark ? VelixPalette.nightMuted : VelixPalette.muted;
-    final borderColor = isDark ? VelixPalette.nightLine : VelixPalette.line;
-    final inputBg = isDark ? VelixPalette.nightStone : VelixPalette.stone;
-    final iconBtnBg = isDark ? VelixPalette.nightLine : VelixPalette.stone;
-
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
     final messages = _chatMessages;
-
     return Scaffold(
-      backgroundColor: bgColor,
-      appBar: AppBar(
-        backgroundColor: cardBg,
-        elevation: 0,
-        leading: Container(
-          margin: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: iconBtnBg, borderRadius: BorderRadius.circular(12)),
-          child: IconButton(
-            icon: Icon(Icons.arrow_back_ios_new, color: textColor, size: 16),
-            onPressed: () {
-              if (context.canPop()) {
-                context.pop();
-              } else {
-                context.go(AppRoutes.helpSupport);
-              }
-            },
-          ),
-        ),
-        title: Row(
-          children: [
-            if (_avatar.isNotEmpty)
-              CircleAvatar(
-                radius: 16,
-                backgroundImage: NetworkImage(_avatar),
-              )
-            else
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: VelixPalette.copper,
-                child: Text(
-                  _title.isNotEmpty ? _title[0] : 'V',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.paper),
-                ),
-              ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(_title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: textColor)),
-                  Text(_subtitle, style: TextStyle(fontSize: 10, color: subtextColor)),
-                ],
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.only(right: 16),
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: isDark ? VelixPalette.nightGoSoft : VelixPalette.goSoft,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isDark ? VelixPalette.nightGoSoft : VelixPalette.goSoft),
-            ),
-            child: const Row(
-              children: [
-                CircleAvatar(radius: 3.5, backgroundColor: VelixPalette.go),
-                SizedBox(width: 4),
-                Text('Online', style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: VelixPalette.go)),
-              ],
-            ),
-          ),
-        ],
+      appBar: VelixTopBar(
+        title: _title,
+        onBack: () => context.canPop() ? context.pop() : context.go(AppRoutes.helpSupport),
       ),
       body: Column(
         children: [
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(_subtitle,
+                textAlign: TextAlign.center, style: text.bodySmall!.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+          Divider(height: 1, color: scheme.outlineVariant),
           Expanded(
             child: messages.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        CircleAvatar(
-                          radius: 40,
-                          backgroundColor: isDark ? VelixPalette.nightCopperSoft : VelixPalette.copperSoft,
-                          child: const Icon(Icons.chat_bubble, size: 36, color: VelixPalette.copper),
-                        ),
-                        const SizedBox(height: 16),
-                        Text('Start a Conversation', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: textColor)),
-                        const SizedBox(height: 6),
-                        Text('Our support team is online and ready to assist you.', style: TextStyle(fontSize: 13, color: subtextColor)),
-                      ],
+                ? const Center(
+                    child: VelixStatePanel(
+                      icon: Icons.chat_bubble_outline_rounded,
+                      title: 'Ask us anything',
+                      message:
+                          'A Velix team member answers here. Include your booking number if it\'s about a booking.',
                     ),
                   )
                 : ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
                     itemCount: messages.length,
-                    itemBuilder: (context, index) {
-                      final msg = messages[index];
-                      final isUser = msg.isUser;
-                      final otherBubbleBg = isDark ? VelixPalette.nightPaper : VelixPalette.stone;
-                      final otherTextColor = isDark ? VelixPalette.paper : VelixPalette.ink;
-
+                    itemBuilder: (_, i) {
+                      final m = messages[i];
+                      final mine = m.isUser;
+                      final time =
+                          '${m.timestamp.hour.toString().padLeft(2, '0')}:${m.timestamp.minute.toString().padLeft(2, '0')}';
                       return Align(
-                        alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 4),
-                          padding: const EdgeInsets.all(14),
-                          constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.75),
+                          constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
                           decoration: BoxDecoration(
-                            color: isUser ? VelixPalette.copper : otherBubbleBg,
-                            borderRadius: BorderRadius.circular(16),
-                            border: isUser ? null : Border.all(color: borderColor),
+                            color: mine ? scheme.primary : scheme.surfaceContainerLowest,
+                            border: mine ? null : Border.all(color: scheme.outlineVariant),
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(VelixRadius.card),
+                              topRight: const Radius.circular(VelixRadius.card),
+                              bottomLeft: Radius.circular(mine ? VelixRadius.card : 4),
+                              bottomRight: Radius.circular(mine ? 4 : VelixRadius.card),
+                            ),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                msg.text,
-                                style: TextStyle(fontSize: 13, color: isUser ? VelixPalette.paper : otherTextColor),
+                              if (!mine)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: Text(m.senderName.isEmpty ? 'Velix support' : m.senderName,
+                                      style: text.labelMedium!.copyWith(color: scheme.secondary)),
+                                ),
+                              Text(m.text,
+                                  style: text.bodyMedium!.copyWith(color: mine ? scheme.onPrimary : scheme.onSurface)),
+                              const SizedBox(height: 4),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: VelixNum(
+                                  time,
+                                  style: text.labelSmall!.copyWith(
+                                      color: mine ? scheme.onPrimary.withValues(alpha: 0.7) : scheme.onSurfaceVariant),
+                                  weight: FontWeight.w500,
+                                ),
                               ),
                             ],
                           ),
@@ -224,43 +172,37 @@ class _LiveChatScreenState extends ConsumerState<LiveChatScreen> {
                     },
                   ),
           ),
-          // Input bar
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: cardBg,
-              border: Border(top: BorderSide(color: borderColor)),
-            ),
+            padding: EdgeInsets.fromLTRB(12, 8, 8, 8 + MediaQuery.paddingOf(context).bottom),
+            decoration:
+                BoxDecoration(color: scheme.surface, border: Border(top: BorderSide(color: scheme.outlineVariant))),
             child: Row(
               children: [
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: inputBg,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: borderColor),
-                    ),
-                    child: TextField(
-                      controller: _messageController,
-                      style: TextStyle(fontSize: 13, color: textColor),
-                      decoration: InputDecoration(
-                        hintText: 'Type your message...',
-                        hintStyle: TextStyle(color: isDark ? VelixPalette.nightMuted : VelixPalette.lineStrong, fontSize: 13),
-                        border: InputBorder.none,
-                      ),
-                      onSubmitted: (_) => _sendMessage(),
-                    ),
+                  child: TextField(
+                    controller: _messageController,
+                    minLines: 1,
+                    maxLines: 4,
+                    textCapitalization: TextCapitalization.sentences,
+                    decoration: const InputDecoration(hintText: 'Write a message'),
+                    onSubmitted: (_) => _sendMessage(),
                   ),
                 ),
-                const SizedBox(width: 10),
-                GestureDetector(
-                  onTap: _sendMessage,
-                  child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: VelixPalette.copper, borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.send, color: VelixPalette.paper, size: 18),
+                const SizedBox(width: 4),
+                IconButton.filled(
+                  tooltip: 'Send',
+                  onPressed: _sending ? null : _sendMessage,
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(48, 48),
+                    backgroundColor: scheme.primary,
+                    foregroundColor: scheme.onPrimary,
                   ),
+                  icon: _sending
+                      ? SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary))
+                      : const Icon(Icons.send_rounded, size: 20),
                 ),
               ],
             ),

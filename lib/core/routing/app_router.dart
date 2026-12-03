@@ -30,6 +30,7 @@ import '../../features/profile/live_chat_screen.dart';
 import '../../features/profile/help_support_screen.dart';
 import '../../features/profile/submit_ticket_screen.dart';
 import '../../features/dev_preview_screen.dart';
+import 'app_shell.dart';
 import 'routes.dart';
 
 final GoRouter userAppRouter = GoRouter(
@@ -48,13 +49,35 @@ final GoRouter userAppRouter = GoRouter(
     ),
     GoRoute(path: AppRoutes.setUp, builder: (context, state) => const SetUpScreen()),
     GoRoute(path: AppRoutes.identityVerification, builder: (context, state) => const IdentityVerificationScreen()),
-    
-    GoRoute(path: AppRoutes.home, builder: (context, state) => const HomeDashboardScreen()),
-    GoRoute(path: AppRoutes.carCategories, builder: (context, state) => const CarCategoriesScreen()),
-    GoRoute(path: AppRoutes.carListing, builder: (context, state) => const CarListingScreen()),
+
+    // The three hubs, under one navigation bar (app_shell.dart).
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => UserAppShell(shell: shell),
+      branches: [
+        StatefulShellBranch(routes: [
+          GoRoute(path: AppRoutes.home, builder: (context, state) => const HomeDashboardScreen()),
+          GoRoute(
+            path: AppRoutes.carListing,
+            builder: (context, state) => CarListingScreen(
+              initialCategory: state.uri.queryParameters['category'],
+              initialSearch: state.uri.queryParameters['search'],
+              initialCity: state.uri.queryParameters['city'],
+              initialSort: state.uri.queryParameters['sort'],
+            ),
+          ),
+          GoRoute(path: AppRoutes.carCategories, builder: (context, state) => const CarCategoriesScreen()),
+          GoRoute(path: AppRoutes.favorites, builder: (context, state) => const FavoritesScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: AppRoutes.myBookings, builder: (context, state) => const MyBookingsScreen()),
+        ]),
+        StatefulShellBranch(routes: [
+          GoRoute(path: AppRoutes.userProfile, builder: (context, state) => const UserProfileScreen()),
+        ]),
+      ],
+    ),
     GoRoute(path: AppRoutes.carDetail, builder: (context, state) => CarDetailScreen(car: state.extra as CarModel?)),
-    GoRoute(path: AppRoutes.favorites, builder: (context, state) => const FavoritesScreen()),
-    
+
     GoRoute(path: AppRoutes.bookingDateLocation, builder: (context, state) => const BookingDateLocationScreen()),
     GoRoute(path: AppRoutes.bookingSummary, builder: (context, state) => const BookingSummaryScreen()),
     GoRoute(path: AppRoutes.bookingConfirmation, builder: (context, state) => const BookingConfirmationScreen()),
@@ -65,19 +88,19 @@ final GoRouter userAppRouter = GoRouter(
         initial: state.extra is BookingModel ? state.extra as BookingModel : null,
       ),
     ),
-    
+
     GoRoute(path: AppRoutes.tripUpdates, builder: (context, state) => const TripUpdatesScreen()),
     GoRoute(path: AppRoutes.vehicleAccess, builder: (context, state) => const VehicleAccessScreen()),
     GoRoute(path: AppRoutes.vehicleSecured, builder: (context, state) => const VehicleSecuredScreen()),
     GoRoute(path: AppRoutes.returnVehicle, builder: (context, state) => const ReturnVehicleScreen()),
     GoRoute(path: AppRoutes.carReturnedSuccess, builder: (context, state) => const CarReturnedSuccessScreen()),
-    
-    GoRoute(path: AppRoutes.myBookings, builder: (context, state) => const MyBookingsScreen()),
+
     GoRoute(path: AppRoutes.wallet, builder: (context, state) => const WalletScreen()),
     GoRoute(path: AppRoutes.leaveReview, builder: (context, state) => const LeaveReviewScreen()),
-    GoRoute(path: AppRoutes.userProfile, builder: (context, state) => const UserProfileScreen()),
     GoRoute(path: AppRoutes.notificationCenter, builder: (context, state) => const NotificationCenterScreen()),
-    GoRoute(path: AppRoutes.liveChat, builder: (context, state) => LiveChatScreen(extra: state.extra as Map<String, dynamic>?)),
+    GoRoute(
+        path: AppRoutes.liveChat,
+        builder: (context, state) => LiveChatScreen(extra: state.extra as Map<String, dynamic>?)),
     GoRoute(path: AppRoutes.helpSupport, builder: (context, state) => const HelpSupportScreen()),
     GoRoute(path: AppRoutes.submitTicket, builder: (context, state) => const SubmitTicketScreen()),
   ],

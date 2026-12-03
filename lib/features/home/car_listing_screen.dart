@@ -1,485 +1,224 @@
+// The car list: search, where, type and sort, then result rows. Filters arrive from Explore in
+// the link (?city=&category=&search=&sort=) and can be changed here.
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:velix_core/velix_core.dart';
+
 import '../../core/routing/routes.dart';
 import '../../providers/user_app_providers.dart';
+import '../../shared/car_filters.dart';
+import '../../shared/favorite_button.dart';
 
 class CarListingScreen extends ConsumerStatefulWidget {
-  const CarListingScreen({super.key});
+  const CarListingScreen({super.key, this.initialCategory, this.initialSearch, this.initialCity, this.initialSort});
+
+  final String? initialCategory;
+  final String? initialSearch;
+  final String? initialCity;
+  final String? initialSort;
 
   @override
   ConsumerState<CarListingScreen> createState() => _CarListingScreenState();
 }
 
 class _CarListingScreenState extends ConsumerState<CarListingScreen> {
-  String _selectedSort = 'Sort By ∨';
+  late String _city;
+  late String _type;
+  late CarSort _sort;
+  late final TextEditingController _search;
 
-  void _showFilterSheet(BuildContext context) {
-    String filterTransmission = 'All';
-    String filterType = 'All';
-    RangeValues priceRange = const RangeValues(25000, 150000);
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: VelixPalette.paper,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: VelixPalette.line,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Filter Vehicles', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
-                      TextButton(
-                        onPressed: () {
-                          setModalState(() {
-                            filterTransmission = 'All';
-                            filterType = 'All';
-                            priceRange = const RangeValues(25000, 150000);
-                          });
-                        },
-                        child: const Text('Reset', style: TextStyle(color: VelixPalette.copper, fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Vehicle Type', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: ['All', 'SUV', 'Sedan', 'Luxury'].map((t) {
-                      final isSelected = filterType == t;
-                      return ChoiceChip(
-                        label: Text(t),
-                        selected: isSelected,
-                        selectedColor: VelixPalette.copper,
-                        labelStyle: TextStyle(color: isSelected ? VelixPalette.paper : VelixPalette.muted, fontWeight: FontWeight.bold),
-                        onSelected: (_) => setModalState(() => filterType = t),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text('Transmission', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    children: ['All', 'Automatic', 'Manual'].map((tr) {
-                      final isSelected = filterTransmission == tr;
-                      return ChoiceChip(
-                        label: Text(tr),
-                        selected: isSelected,
-                        selectedColor: VelixPalette.copper,
-                        labelStyle: TextStyle(color: isSelected ? VelixPalette.paper : VelixPalette.muted, fontWeight: FontWeight.bold),
-                        onSelected: (_) => setModalState(() => filterTransmission = tr),
-                      );
-                    }).toList(),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Text('Price Range / Day', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
-                      Text('₦${priceRange.start.round()} - ₦${priceRange.end.round()}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.copper)),
-                    ],
-                  ),
-                  RangeSlider(
-                    values: priceRange,
-                    min: 15000,
-                    max: 250000,
-                    divisions: 47,
-                    activeColor: VelixPalette.copper,
-                    onChanged: (vals) => setModalState(() => priceRange = vals),
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 50,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: VelixPalette.copper,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        setState(() {
-                          _selectedSort = filterType != 'All' ? filterType : 'Filtered';
-                        });
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Applied filters: $filterType • $filterTransmission • ₦${priceRange.start.round()} - ₦${priceRange.end.round()}')),
-                        );
-                      },
-                      child: const Text('Apply Filters', style: TextStyle(color: VelixPalette.paper, fontWeight: FontWeight.bold, fontSize: 15)),
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
+  @override
+  void initState() {
+    super.initState();
+    _city = cityOptions.contains(widget.initialCity) ? widget.initialCity! : anyCity;
+    _type = widget.initialCategory ?? anyType;
+    _sort = CarSort.values.firstWhere((s) => s.name == widget.initialSort, orElse: () => CarSort.recommended);
+    _search = TextEditingController(text: widget.initialSearch ?? '');
   }
 
   @override
+  void didUpdateWidget(CarListingScreen old) {
+    super.didUpdateWidget(old);
+    // A new link from Explore (same screen, new filters).
+    if (old.initialCategory != widget.initialCategory ||
+        old.initialCity != widget.initialCity ||
+        old.initialSort != widget.initialSort) {
+      setState(() {
+        _city = cityOptions.contains(widget.initialCity) ? widget.initialCity! : anyCity;
+        _type = widget.initialCategory ?? anyType;
+        _sort = CarSort.values.firstWhere((s) => s.name == widget.initialSort, orElse: () => CarSort.recommended);
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool get _filtered => _city != anyCity || _type != anyType || _search.text.trim().isNotEmpty;
+
+  @override
   Widget build(BuildContext context) {
+    final vehicles = ref.watch(vehicleListProvider);
+    final text = Theme.of(context).textTheme;
+    final scheme = Theme.of(context).colorScheme;
+    final all = vehicles.valueOrNull ?? const <CarModel>[];
+
     return Scaffold(
-      backgroundColor: VelixPalette.paper,
-      appBar: AppBar(
-        backgroundColor: VelixPalette.paper,
-        elevation: 0,
-        leading: const Center(
-          child: VelixBackButton(fallbackRoute: AppRoutes.home),
-        ),
-        title: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: VelixPalette.stone,
-            borderRadius: BorderRadius.circular(14),
+      appBar:
+          VelixTopBar(title: 'Cars', onBack: Navigator.of(context).canPop() ? null : () => context.go(AppRoutes.home)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              controller: _search,
+              textInputAction: TextInputAction.search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                hintText: 'Search by make, model or area',
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: _search.text.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear',
+                        icon: const Icon(Icons.close_rounded, size: 20),
+                        onPressed: () => setState(_search.clear),
+                      ),
+              ),
+            ),
           ),
-          child: const Row(
-            children: [
-              Icon(Icons.location_on, color: VelixPalette.copper, size: 16),
-              SizedBox(width: 6),
-              Text(
-                'Lagos, Ikeja',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-              ),
-              Spacer(),
-              Text(
-                'Jun 12-18',
-                style: TextStyle(fontSize: 10, color: VelixPalette.muted),
-              ),
-            ],
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Row(
+              children: [
+                _FilterChip(
+                  label: _city == anyCity ? 'Where' : _city,
+                  active: _city != anyCity,
+                  onTap: () async {
+                    final picked = await pickOption(context, title: 'Where', options: cityOptions, selected: _city);
+                    if (picked != null) setState(() => _city = picked);
+                  },
+                ),
+                _FilterChip(
+                  label: _type == anyType ? 'Type' : _type,
+                  active: _type != anyType,
+                  onTap: () async {
+                    final picked = await pickOption(context,
+                        title: 'Type of car', options: [anyType, ...carTypes(all)], selected: _type);
+                    if (picked != null) setState(() => _type = picked);
+                  },
+                ),
+                _FilterChip(
+                  label: _sort.label,
+                  icon: Icons.swap_vert_rounded,
+                  active: _sort != CarSort.recommended,
+                  onTap: () async {
+                    final picked = await pickOption(
+                      context,
+                      title: 'Sort by',
+                      options: [for (final s in CarSort.values) s.label],
+                      selected: _sort.label,
+                    );
+                    if (picked != null) setState(() => _sort = CarSort.values.firstWhere((s) => s.label == picked));
+                  },
+                ),
+              ],
+            ),
           ),
-        ),
-        actions: [
-          GestureDetector(
-            onTap: () => _showFilterSheet(context),
-            child: Container(
-              margin: const EdgeInsets.only(right: 16),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: VelixPalette.copper,
-                borderRadius: BorderRadius.circular(12),
+          Expanded(
+            child: vehicles.when(
+              loading: () => const Padding(padding: EdgeInsets.only(top: 16), child: VelixListSkeleton()),
+              error: (e, _) => Center(
+                child: VelixStatePanel.error(
+                    message: ApiClient.parseErrorMessage(e), onRetry: () => ref.invalidate(vehicleListProvider)),
               ),
-              child: const Icon(Icons.tune, color: VelixPalette.paper, size: 20),
+              data: (cars) {
+                final results = applyCarFilters(cars, city: _city, type: _type, search: _search.text, sort: _sort);
+                if (results.isEmpty) {
+                  return Center(
+                    child: VelixStatePanel(
+                      icon: Icons.search_off_rounded,
+                      title: _filtered ? 'No cars match' : 'No cars listed yet',
+                      message: _filtered
+                          ? 'Try another area or type, or clear the search.'
+                          : 'Partners are adding cars. Pull down to check again.',
+                      action: _filtered ? 'Clear filters' : null,
+                      onAction: () => setState(() {
+                        _city = anyCity;
+                        _type = anyType;
+                        _search.clear();
+                      }),
+                    ),
+                  );
+                }
+                return RefreshIndicator(
+                  onRefresh: () async => ref.invalidate(vehicleListProvider),
+                  child: ListView.builder(
+                    padding: const EdgeInsets.only(top: 4, bottom: 24),
+                    itemCount: results.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == 0) {
+                        return Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                          child: Text(
+                            results.length == 1 ? '1 car' : '${results.length} cars',
+                            style: text.labelMedium!.copyWith(color: scheme.onSurfaceVariant),
+                          ),
+                        );
+                      }
+                      final car = results[i - 1];
+                      return CarResultRow(
+                        car: car,
+                        onTap: () => context.push(AppRoutes.carDetail, extra: car),
+                        trailing:
+                            SizedBox(width: 36, height: 36, child: FittedBox(child: FavoriteButton(carId: car.id))),
+                      );
+                    },
+                  ),
+                );
+              },
             ),
           ),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({required this.label, required this.active, required this.onTap, this.icon});
+
+  final String label;
+  final bool active;
+  final VoidCallback onTap;
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: FilterChip(
+        selected: active,
+        showCheckmark: false,
+        onSelected: (_) => onTap(),
+        avatar:
+            icon == null ? null : Icon(icon, size: 16, color: active ? scheme.onSecondaryContainer : scheme.onSurface),
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Sort & Filter Chips Row
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  _buildFilterChip('Sort By ∨', _selectedSort == 'Sort By ∨'),
-                  const SizedBox(width: 8),
-                  _buildFilterChip('Price ∨', _selectedSort == 'Price ∨'),
-                  const SizedBox(width: 8),
-                  _buildFilterChip('Transmission ∨', _selectedSort == 'Transmission ∨'),
-                  const SizedBox(width: 8),
-                  _buildFilterChip('Seats ∨', _selectedSort == 'Seats ∨'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 20),
-            Builder(
-              builder: (context) {
-                final vehiclesAsync = ref.watch(vehicleListProvider);
-                final cars = vehiclesAsync.when(
-                  data: (list) => list,
-                  loading: () => <CarModel>[],
-                  error: (_, __) => <CarModel>[],
-                );
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text.rich(
-                          TextSpan(
-                            text: '${cars.length} ',
-                            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: VelixPalette.copper),
-                            children: const [
-                              TextSpan(text: 'Cars Available', style: TextStyle(color: VelixPalette.ink)),
-                            ],
-                          ),
-                        ),
-                        const Row(
-                          children: [
-                            Icon(Icons.swap_vert, size: 16, color: VelixPalette.muted),
-                            SizedBox(width: 4),
-                            Text('Recommended', style: TextStyle(fontSize: 12, color: VelixPalette.muted)),
-                          ],
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    ...cars.map((car) => Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
-                      child: _buildVehicleListingCard(car),
-                    )),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 20),
+            Text(label),
+            const SizedBox(width: 2),
+            Icon(Icons.expand_more_rounded,
+                size: 18, color: active ? scheme.onSecondaryContainer : scheme.onSurfaceVariant),
           ],
         ),
       ),
-      bottomNavigationBar: AppBottomNavBar(
-        currentIndex: 1,
-        isPartner: false,
-        onTap: (i) {
-          const routes = [
-            AppRoutes.home,
-            AppRoutes.carListing,
-            AppRoutes.myBookings,
-            AppRoutes.favorites,
-            AppRoutes.userProfile,
-          ];
-          if (i != 1) context.go(routes[i]);
-        },
-      ),
-    );
-  }
-
-  Widget _buildFilterChip(String label, bool isSelected) {
-    return GestureDetector(
-      onTap: () => setState(() => _selectedSort = label),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected ? VelixPalette.copper : VelixPalette.paper,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: isSelected ? VelixPalette.copper : VelixPalette.line),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-            color: isSelected ? VelixPalette.paper : VelixPalette.muted,
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildVehicleListingCard(CarModel car) {
-    return GestureDetector(
-      onTap: () => context.go(AppRoutes.carDetail, extra: car),
-      child: Container(
-        decoration: BoxDecoration(
-          color: VelixPalette.paper,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: VelixPalette.line),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 3),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Top Image Area with Real Vehicle Photo
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                  child: Container(
-                    height: 135,
-                    width: double.infinity,
-                    color: VelixPalette.stone,
-                    child: Image.network(
-                      car.imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => const Center(
-                        child: Icon(Icons.directions_car, size: 80, color: VelixPalette.lineStrong),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  left: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: car.isAvailable ? VelixPalette.goSoft : VelixPalette.claimSoft,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 3,
-                          backgroundColor: car.isAvailable ? VelixPalette.go : VelixPalette.claim,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          car.isAvailable ? 'Available' : 'Booked',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: car.isAvailable ? VelixPalette.go : VelixPalette.claim,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: GestureDetector(
-                    onTap: () {
-                      ref.read(vehicleRepositoryProvider).toggleFavorite(car.id);
-                    },
-                    child: CircleAvatar(
-                      radius: 16,
-                      backgroundColor: VelixPalette.paper,
-                      child: Icon(
-                        car.isFavorite ? Icons.favorite : Icons.favorite_border,
-                        size: 16,
-                        color: VelixPalette.claim,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          car.name,
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: VelixPalette.ink),
-                        ),
-                      ),
-                      Text.rich(
-                        TextSpan(
-                          text: '₦${car.pricePerDay.toStringAsFixed(0)}',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: VelixPalette.copper),
-                          children: const [
-                            TextSpan(text: '\nper day', style: TextStyle(fontSize: 10, color: VelixPalette.muted)),
-                          ],
-                        ),
-                        textAlign: TextAlign.right,
-                      ),
-                    ],
-                  ),
-                  Text('${car.category} • ${car.brand}', style: const TextStyle(fontSize: 11, color: VelixPalette.muted)),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Icon(Icons.star, size: 14, color: VelixPalette.brass),
-                      const SizedBox(width: 4),
-                      Text(car.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: VelixPalette.ink)),
-                      Text(' (${car.reviewsCount})', style: const TextStyle(fontSize: 11, color: VelixPalette.lineStrong)),
-                      const SizedBox(width: 12),
-                      const Icon(Icons.location_on_outlined, size: 14, color: VelixPalette.copper),
-                      const SizedBox(width: 2),
-                      Expanded(
-                        child: Text(
-                          car.location,
-                          style: const TextStyle(fontSize: 11, color: VelixPalette.muted),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  // Spec Chips
-                  Row(
-                    children: [
-                      _buildSpecChip('⚙ ${car.transmission}'),
-                      const SizedBox(width: 6),
-                      _buildSpecChip('👥 ${car.seats} Seats'),
-                      const SizedBox(width: 6),
-                      _buildSpecChip('⛽ ${car.fuelType}'),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => context.go(AppRoutes.carDetail, extra: car),
-                          icon: const Text('Book Now', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: VelixPalette.paper)),
-                          label: const Icon(Icons.arrow_forward, size: 16, color: VelixPalette.paper),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: VelixPalette.copper,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            elevation: 0,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: VelixPalette.stone,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.more_horiz, color: VelixPalette.muted, size: 20),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSpecChip(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: VelixPalette.stone,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(label, style: const TextStyle(fontSize: 11, color: VelixPalette.muted)),
     );
   }
 }
