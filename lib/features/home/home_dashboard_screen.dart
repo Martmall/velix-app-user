@@ -30,7 +30,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   void _openCar(CarModel car) => context.push(AppRoutes.carDetail, extra: car);
 
   void _search() {
-    context.go(carListingLocation(city: _city, type: _type));
+    context.push(carListingLocation(city: _city, type: _type));
   }
 
   @override
@@ -161,7 +161,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                 for (final type in types) ...[
                   ActionChip(
                     label: Text('$type  ${cars.where((c) => c.category == type).length}'),
-                    onPressed: () => context.go(carListingLocation(type: type)),
+                    onPressed: () => context.push(carListingLocation(type: type)),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -173,7 +173,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         VelixSection(
           title: 'Top rated',
           action: 'See all',
-          onAction: () => context.go(carListingLocation(sort: CarSort.rating)),
+          onAction: () => context.push(carListingLocation(sort: CarSort.rating)),
           padChild: false,
           child: SizedBox(
             height: 262,
@@ -189,7 +189,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
       VelixSection(
         title: 'All cars',
         action: cars.length > 5 ? 'See all ${cars.length}' : null,
-        onAction: () => context.go(AppRoutes.carListing),
+        onAction: () => context.push(AppRoutes.carListing),
         padChild: false,
         child: Column(
           children: [for (final car in cars.take(5)) CarResultRow(car: car, onTap: () => _openCar(car))],

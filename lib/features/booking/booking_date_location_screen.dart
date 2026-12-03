@@ -82,7 +82,7 @@ class _BookingDateLocationScreenState extends ConsumerState<BookingDateLocationS
       return;
     }
     ref.read(bookingDraftProvider.notifier).setDates(pickup, dropoff);
-    context.go(AppRoutes.bookingSummary);
+    context.push(AppRoutes.bookingSummary);
   }
 
   Future<void> _selectPickupTime() async {

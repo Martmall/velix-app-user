@@ -52,7 +52,7 @@ class CarCategoriesScreen extends ConsumerWidget {
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
-                  onTap: () => context.go(carListingLocation(type: type)),
+                  onTap: () => context.push(carListingLocation(type: type)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [

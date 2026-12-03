@@ -33,8 +33,11 @@ import '../../features/dev_preview_screen.dart';
 import 'app_shell.dart';
 import 'routes.dart';
 
-final GoRouter userAppRouter = GoRouter(
-  initialLocation: AppRoutes.welcome,
+/// The app's router. Tests build their own with [createUserAppRouter].
+final GoRouter userAppRouter = createUserAppRouter();
+
+GoRouter createUserAppRouter({String initialLocation = AppRoutes.welcome}) => GoRouter(
+  initialLocation: initialLocation,
   routes: [
     GoRoute(path: AppRoutes.devPreview, builder: (context, state) => const DevPreviewScreen()),
     GoRoute(path: AppRoutes.welcome, builder: (context, state) => const WelcomeScreen()),
@@ -66,7 +69,6 @@ final GoRouter userAppRouter = GoRouter(
             ),
           ),
           GoRoute(path: AppRoutes.carCategories, builder: (context, state) => const CarCategoriesScreen()),
-          GoRoute(path: AppRoutes.favorites, builder: (context, state) => const FavoritesScreen()),
         ]),
         StatefulShellBranch(routes: [
           GoRoute(path: AppRoutes.myBookings, builder: (context, state) => const MyBookingsScreen()),
@@ -76,6 +78,7 @@ final GoRouter userAppRouter = GoRouter(
         ]),
       ],
     ),
+    GoRoute(path: AppRoutes.favorites, builder: (context, state) => const FavoritesScreen()),
     GoRoute(path: AppRoutes.carDetail, builder: (context, state) => CarDetailScreen(car: state.extra as CarModel?)),
 
     GoRoute(path: AppRoutes.bookingDateLocation, builder: (context, state) => const BookingDateLocationScreen()),

@@ -42,7 +42,8 @@ class _SubmitTicketScreenState extends ConsumerState<SubmitTicketScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         VelixToast.showSuccess(context, 'Ticket submitted. Our support team will reply here.');
-        context.go(AppRoutes.helpSupport);
+        // Back to Help, where it was opened from (never a fresh stack, or Back would close the app).
+        context.canPop() ? context.pop() : context.go(AppRoutes.helpSupport);
       }
     } catch (e) {
       if (mounted) {

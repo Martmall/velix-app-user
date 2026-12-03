@@ -48,7 +48,7 @@ class _SetUpScreenState extends ConsumerState<SetUpScreen> {
     if (!mounted) return;
     setState(() => _isLoading = false);
     if (ok) {
-      context.go(AppRoutes.identityVerification);
+      context.push(AppRoutes.identityVerification);
     } else {
       VelixToast.showError(context, ref.read(userAuthProvider).error ?? 'Could not save your profile.');
     }

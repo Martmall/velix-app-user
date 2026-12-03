@@ -66,7 +66,8 @@ class VelixPageTitle extends StatelessWidget {
 
 /// A section with a heading and an optional copper action on the right ("See all").
 class VelixSection extends StatelessWidget {
-  const VelixSection({super.key, required this.title, required this.child, this.action, this.onAction, this.padChild = true});
+  const VelixSection(
+      {super.key, required this.title, required this.child, this.action, this.onAction, this.padChild = true});
 
   final String title;
   final Widget child;
@@ -112,22 +113,25 @@ class VelixGroup extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
-      margin: margin,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
+    // A Material (not a decorated box) so rows' tap ripples show on the paper.
+    return Padding(
+      padding: margin,
+      child: Material(
         color: scheme.surfaceContainerLowest,
-        borderRadius: BorderRadius.circular(VelixRadius.card),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < children.length; i++) ...[
-            if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: scheme.outlineVariant),
-            children[i],
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(VelixRadius.card),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < children.length; i++) ...[
+              if (i > 0) Divider(height: 1, indent: 16, endIndent: 16, color: scheme.outlineVariant),
+              children[i],
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -289,7 +293,8 @@ class VelixAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final initials = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
+    final initials =
+        name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).take(2).map((p) => p[0].toUpperCase()).join();
     final url = imageUrl;
     return Container(
       width: size,
@@ -298,7 +303,8 @@ class VelixAvatar extends StatelessWidget {
       decoration: BoxDecoration(color: scheme.secondaryContainer, shape: BoxShape.circle),
       alignment: Alignment.center,
       child: url != null && url.startsWith('http')
-          ? Image.network(url, width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _initials(context, initials))
+          ? Image.network(url,
+              width: size, height: size, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _initials(context, initials))
           : _initials(context, initials),
     );
   }

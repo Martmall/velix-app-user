@@ -33,7 +33,7 @@ class FavoritesScreen extends ConsumerWidget {
                 title: 'No saved cars yet',
                 message: 'Tap the heart on any car to keep it here. Saved cars stay on this phone.',
                 action: 'Browse cars',
-                onAction: () => context.go(AppRoutes.carListing),
+                onAction: () => context.push(AppRoutes.carListing),
               ),
             );
           }

@@ -31,7 +31,7 @@ class MyBookingsScreen extends ConsumerWidget {
                     title: 'Sign in to see your bookings',
                     message: 'Your requests, payments and trips show here.',
                     action: 'Sign in',
-                    onAction: () => context.go(AppRoutes.signIn),
+                    onAction: () => context.push(AppRoutes.signIn),
                   ),
                 ),
               ),

@@ -62,7 +62,7 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
     // Registered but never confirmed the emailed code: send a fresh one and go confirm it.
     if (error.toLowerCase().contains('verify your email')) {
       await notifier.resendVerificationEmail(email);
-      if (mounted) context.go(AppRoutes.otpVerification, extra: email);
+      if (mounted) context.push(AppRoutes.otpVerification, extra: email);
     }
   }
 
@@ -349,7 +349,7 @@ class _UserSignInScreenState extends ConsumerState<UserSignInScreen> {
                             style: TextStyle(color: VelixPalette.muted, fontSize: 13),
                           ),
                           GestureDetector(
-                            onTap: () => context.go(AppRoutes.createAccount),
+                            onTap: () => context.pushReplacement(AppRoutes.createAccount),
                             child: const Text(
                               'Get Started',
                               style: TextStyle(

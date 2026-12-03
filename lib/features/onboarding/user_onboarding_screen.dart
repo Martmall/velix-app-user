@@ -301,7 +301,7 @@ class _UserOnboardingScreenState extends State<UserOnboardingScreen> {
                     const SizedBox(height: 12),
                     // "Already have an account? Login" Footer
                     GestureDetector(
-                      onTap: () => context.go(AppRoutes.signIn),
+                      onTap: () => context.push(AppRoutes.signIn),
                       child: const Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [

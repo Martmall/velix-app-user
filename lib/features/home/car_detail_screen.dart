@@ -47,8 +47,8 @@ class _CarDetailScreenState extends ConsumerState<CarDetailScreen> {
         title: 'Sign in to request this car',
         message:
             'Create an account or sign in to send ${car.name} a booking request. Nothing is charged until the partner accepts.',
-        onSignIn: () => context.go(AppRoutes.signIn),
-        onRegister: () => context.go(AppRoutes.createAccount),
+        onSignIn: () => context.push(AppRoutes.signIn),
+        onRegister: () => context.push(AppRoutes.createAccount),
       );
       return;
     }
