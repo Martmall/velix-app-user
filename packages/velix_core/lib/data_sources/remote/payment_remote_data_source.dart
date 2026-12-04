@@ -42,8 +42,35 @@ class BankDetails {
   BankDetails({required this.bankName, required this.bankCode, required this.accountNumber, required this.accountName});
 }
 
+/// A bank payouts can go to (GET /banks).
+class Bank {
+  final String code;
+  final String name;
+  const Bank({required this.code, required this.name});
+}
+
 class PaymentRemoteDataSource {
   final ApiClient _apiClient = ApiClient();
+
+  Future<List<Bank>> listBanks() async {
+    final response = await _apiClient.get('/banks');
+    return ApiClient.listFrom(response.data)
+        .map((b) => Bank(code: '${b['code'] ?? ''}', name: '${b['name'] ?? ''}'))
+        .where((b) => b.code.isNotEmpty)
+        .toList();
+  }
+
+  /// The name the bank has on this account; throws (422) when the bank doesn't know it.
+  Future<BankDetails> resolveBankAccount({required String bankCode, required String accountNumber}) async {
+    final response = await _apiClient.post('/provider/bank-details/resolve', data: {'bankCode': bankCode, 'accountNumber': accountNumber});
+    final d = ApiClient.objectFrom(response.data);
+    return BankDetails(
+      bankName: '${d['bankName'] ?? ''}',
+      bankCode: '${d['bankCode'] ?? bankCode}',
+      accountNumber: '${d['accountNumber'] ?? accountNumber}',
+      accountName: '${d['accountName'] ?? ''}',
+    );
+  }
 
   Future<CheckoutSession> initiateBookingPayment(String bookingId) async {
     final response = await _apiClient.post('/payments/bookings/$bookingId/initiate', data: {});

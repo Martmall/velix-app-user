@@ -37,7 +37,9 @@ class VelixStatePanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Padding(
+    // Full width, so it sits centred even inside a left-aligned section.
+    return Container(
+      width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 40),
       child: Column(
         mainAxisSize: MainAxisSize.min,

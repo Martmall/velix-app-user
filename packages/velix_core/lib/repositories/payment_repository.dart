@@ -16,6 +16,12 @@ abstract class IPaymentRepository {
   Future<WalletSummary> getWallet();
 
   // Partner payouts
+  Future<List<Bank>> listBanks();
+
+  /// The name the bank has on an account, shown before saving it.
+  Future<BankDetails> resolveBankAccount({required String bankCode, required String accountNumber});
+
+  /// Saved only once the bank confirms the account (the server looks the name up itself).
   Future<void> saveBankDetails(BankDetails details);
   Future<WalletTransactionModel> requestWithdrawal(double amount);
   Future<List<WalletTransactionModel>> getWalletTransactions();
@@ -50,4 +56,11 @@ class RemotePaymentRepository implements IPaymentRepository {
   /// Withdrawal history -- the only wallet history the API exposes.
   @override
   Future<List<WalletTransactionModel>> getWalletTransactions() => _remote.listWithdrawals();
+
+  @override
+  Future<List<Bank>> listBanks() => _remote.listBanks();
+
+  @override
+  Future<BankDetails> resolveBankAccount({required String bankCode, required String accountNumber}) =>
+      _remote.resolveBankAccount(bankCode: bankCode, accountNumber: accountNumber);
 }
