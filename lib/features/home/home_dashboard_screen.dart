@@ -42,103 +42,170 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         ? (ref.watch(userNotificationsProvider).valueOrNull ?? const []).where((n) => !n.isRead).length
         : 0;
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
     final firstName = auth.user?.fullName.trim().split(RegExp(r'\s+')).first ?? '';
     final cars = vehicles.valueOrNull ?? const <CarModel>[];
 
+    final topInset = MediaQuery.paddingOf(context).top;
+    const heroHeight = 250.0;
+    const overlap = 44.0;
+    final onPhoto = VelixColors.of(context).onVault;
+    final onPhotoMuted = VelixColors.of(context).onVaultMuted;
+
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: RefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(vehicleListProvider);
-            ref.invalidate(userBookingsProvider);
-          },
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              // Greeting and notifications.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        firstName.isEmpty ? _greeting() : '${_greeting()}, $firstName',
-                        style: text.bodyMedium!.copyWith(color: scheme.onSurfaceVariant),
-                      ),
-                    ),
-                    if (auth.isAuthenticated)
-                      Badge(
-                        isLabelVisible: unread > 0,
-                        smallSize: 8,
-                        backgroundColor: scheme.secondary,
-                        child: VelixIconButton(
-                          Icons.notifications_none_rounded,
-                          tooltip: 'Notifications',
-                          onPressed: () => context.push(AppRoutes.notificationCenter),
-                        ),
-                      ),
-                  ],
+      body: RefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(vehicleListProvider);
+          ref.invalidate(userBookingsProvider);
+          ref.invalidate(userNotificationsProvider);
+        },
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            // Hero: a car photo under the greeting and the bell, the search sheet lifted over its edge.
+            Stack(
+              children: [
+                SizedBox(
+                  height: heroHeight + topInset,
+                  width: double.infinity,
+                  child: const CarPhoto('assets/images/range_rover_sunset.jpg', radius: 0, width: double.infinity),
                 ),
-              ),
-              const VelixPageTitle('Find your car', padding: EdgeInsets.fromLTRB(16, 0, 16, 16)),
-
-              VelixSearchSheet(
-                rows: [
-                  VelixSearchRow(
-                    icon: Icons.place_outlined,
-                    label: 'Where',
-                    value: _city == anyCity ? 'Lagos or Abuja' : _city,
-                    placeholder: _city == anyCity,
-                    onTap: () async {
-                      final picked = await pickOption(context, title: 'Where', options: cityOptions, selected: _city);
-                      if (picked != null) setState(() => _city = picked);
-                    },
+                Container(
+                  height: heroHeight + topInset,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xB30A101E), Color(0x330A101E), Color(0xCC0A101E)],
+                      stops: [0, 0.45, 1],
+                    ),
                   ),
-                  VelixSearchRow(
-                    icon: Icons.directions_car_outlined,
-                    label: 'Type of car',
-                    value: _type == anyType ? 'Any type' : _type,
-                    placeholder: _type == anyType,
-                    onTap: () async {
-                      final picked = await pickOption(context,
-                          title: 'Type of car', options: [anyType, ...carTypes(cars)], selected: _type);
-                      if (picked != null) setState(() => _type = picked);
-                    },
+                ),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(16, topInset + 12, 12, 0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          if (auth.isAuthenticated) ...[
+                            InkWell(
+                              customBorder: const CircleBorder(),
+                              onTap: () => context.go(AppRoutes.userProfile),
+                              child: VelixAvatar(
+                                  name: auth.user?.fullName ?? '', imageUrl: auth.user?.avatarUrl, size: 44),
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(_greeting(), style: text.bodySmall!.copyWith(color: onPhotoMuted)),
+                                Text(
+                                  firstName.isEmpty ? 'Welcome to Velix' : firstName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: text.titleLarge!.copyWith(color: onPhoto, fontWeight: FontWeight.w800),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (auth.isAuthenticated)
+                            VelixBellButton(
+                                unread: unread,
+                                onPhoto: true,
+                                onPressed: () => context.push(AppRoutes.notificationCenter))
+                          else
+                            FilledButton(
+                              onPressed: () => context.push(AppRoutes.signIn),
+                              style: FilledButton.styleFrom(
+                                  backgroundColor: VelixPalette.paper, foregroundColor: VelixPalette.ink),
+                              child: const Text('Sign in'),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 40),
+                      Text('Find your car', style: text.headlineMedium!.copyWith(color: onPhoto)),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(color: VelixColors.of(context).success, shape: BoxShape.circle),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            cars.isEmpty
+                                ? 'Verified partners in Lagos and Abuja'
+                                : '${cars.where((c) => c.isAvailable).length} cars available in Lagos and Abuja',
+                            style: text.bodyMedium!.copyWith(color: onPhotoMuted),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
-                actionLabel: 'Show cars',
-                onAction: _search,
-              ),
-
-              if (next != null) ...[
-                VelixSection(
-                  title: next.status == BookingStatus.active ? 'On your trip' : 'Your next booking',
-                  child: BookingCard(booking: next),
+                ),
+                Padding(
+                  padding: EdgeInsets.only(top: heroHeight + topInset - overlap),
+                  child: VelixSearchSheet(
+                    rows: [
+                      VelixSearchRow(
+                        icon: Icons.place_outlined,
+                        label: 'Where',
+                        value: _city == anyCity ? 'Lagos or Abuja' : _city,
+                        placeholder: _city == anyCity,
+                        onTap: () async {
+                          final picked =
+                              await pickOption(context, title: 'Where', options: cityOptions, selected: _city);
+                          if (picked != null) setState(() => _city = picked);
+                        },
+                      ),
+                      VelixSearchRow(
+                        icon: Icons.directions_car_outlined,
+                        label: 'Type of car',
+                        value: _type == anyType ? 'Any type' : _type,
+                        placeholder: _type == anyType,
+                        onTap: () async {
+                          final picked = await pickOption(context,
+                              title: 'Type of car', options: [anyType, ...carTypes(cars)], selected: _type);
+                          if (picked != null) setState(() => _type = picked);
+                        },
+                      ),
+                    ],
+                    actionLabel: 'Show cars',
+                    onAction: _search,
+                  ),
                 ),
               ],
+            ),
 
-              ...vehicles.when(
-                loading: () => [const SizedBox(height: 24), const VelixListSkeleton(rows: 3)],
-                error: (e, _) => [
-                  VelixStatePanel.error(
-                    message: ApiClient.parseErrorMessage(e),
-                    onRetry: () => ref.invalidate(vehicleListProvider),
-                  ),
-                ],
-                data: (cars) => cars.isEmpty
-                    ? [
-                        const VelixStatePanel(
-                          icon: Icons.directions_car_outlined,
-                          title: 'No cars listed yet',
-                          message: 'Partners are adding cars. Pull down to check again.',
-                        ),
-                      ]
-                    : _carSections(cars),
+            if (next != null) ...[
+              VelixSection(
+                title: next.status == BookingStatus.active ? 'On your trip' : 'Your next booking',
+                child: BookingCard(booking: next),
               ),
             ],
-          ),
+
+            ...vehicles.when(
+              loading: () => [const SizedBox(height: 24), const VelixListSkeleton(rows: 3)],
+              error: (e, _) => [
+                VelixStatePanel.error(
+                  message: ApiClient.parseErrorMessage(e),
+                  onRetry: () => ref.invalidate(vehicleListProvider),
+                ),
+              ],
+              data: (cars) => cars.isEmpty
+                  ? [
+                      const VelixStatePanel(
+                        icon: Icons.directions_car_outlined,
+                        title: 'No cars listed yet',
+                        message: 'Partners are adding cars. Pull down to check again.',
+                      ),
+                    ]
+                  : _carSections(cars),
+            ),
+          ],
         ),
       ),
     );

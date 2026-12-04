@@ -67,5 +67,6 @@ export 'shared_components/kit/velix_cars.dart';
 export 'shared_components/kit/velix_fields.dart';
 export 'shared_components/kit/velix_layout.dart';
 export 'shared_components/kit/velix_navigation.dart';
+export 'shared_components/kit/velix_notifications.dart';
 export 'shared_components/kit/velix_states.dart';
 
