@@ -214,6 +214,7 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
   List<Widget> _carSections(List<CarModel> cars) {
     final types = carTypes(cars);
     final topRated = [...cars.where((c) => c.reviewsCount > 0)]..sort((a, b) => b.rating.compareTo(a.rating));
+    final cardWidth = MediaQuery.sizeOf(context).width - 56;
     return [
       if (types.length > 1)
         VelixSection(
@@ -242,14 +243,15 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
           action: 'See all',
           onAction: () => context.push(carListingLocation(sort: CarSort.rating)),
           padChild: false,
+          // Nearly full width: one card at a time, with the next one peeking in to show it scrolls.
           child: SizedBox(
-            height: 262,
+            height: (cardWidth * 10 / 16) + 100,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: topRated.take(6).length,
               separatorBuilder: (_, __) => const SizedBox(width: 12),
-              itemBuilder: (_, i) => CarFeatureCard(car: topRated[i], onTap: () => _openCar(topRated[i])),
+              itemBuilder: (_, i) => CarFeatureCard(car: topRated[i], width: cardWidth, onTap: () => _openCar(topRated[i])),
             ),
           ),
         ),
@@ -257,9 +259,14 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
         title: 'All cars',
         action: cars.length > 5 ? 'See all ${cars.length}' : null,
         onAction: () => context.push(AppRoutes.carListing),
-        padChild: false,
+        // Full-width cards with a large photo, one under the other.
         child: Column(
-          children: [for (final car in cars.take(5)) CarResultRow(car: car, onTap: () => _openCar(car))],
+          children: [
+            for (final car in cars.take(5)) ...[
+              CarFeatureCard(car: car, width: double.infinity, onTap: () => _openCar(car)),
+              const SizedBox(height: 12),
+            ],
+          ],
         ),
       ),
     ];

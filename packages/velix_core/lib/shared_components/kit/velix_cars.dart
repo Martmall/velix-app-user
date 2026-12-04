@@ -262,10 +262,12 @@ class _RatingAndPrice extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Flexible(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: CarRating(car))),
+        Flexible(
+          child: Align(alignment: Alignment.centerLeft, child: FittedBox(fit: BoxFit.scaleDown, child: CarRating(car))),
+        ),
         const SizedBox(width: 8),
         Expanded(
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: CarDayPrice(car.pricePerDay)),
+          child: Align(alignment: Alignment.centerRight, child: FittedBox(fit: BoxFit.scaleDown, child: CarDayPrice(car.pricePerDay))),
         ),
       ],
     );
