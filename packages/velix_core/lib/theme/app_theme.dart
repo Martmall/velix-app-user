@@ -14,6 +14,11 @@ final appThemeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.light);
 /// The Velix light and night themes, built from DESIGN.md ("The Valet's Claim Ticket").
 ///
 /// Light and night redefine the same roles; no component gets its own dark colours.
+///
+/// 16 Dec 2026, after the Month 1 demo the client asked for bolder colours; the user picked
+/// "Navy and orange": filled actions are bright orange with navy labels ([VelixColors.action]),
+/// hub screens and top bars are navy plates, selected states are solid navy, cards are white
+/// on a cool light ground.
 class AppTheme {
   static ThemeData get lightTheme => _build(_lightScheme, VelixColors.light);
   static ThemeData get darkTheme => _build(_nightScheme, VelixColors.night);
@@ -29,8 +34,9 @@ class AppTheme {
     onPrimaryContainer: VelixPalette.ink,
     secondary: VelixPalette.copper,
     onSecondary: VelixPalette.onCopper,
-    secondaryContainer: VelixPalette.copperSoft,
-    onSecondaryContainer: VelixPalette.onCopperSoft,
+    // Selected chips, the navigation indicator and avatars: solid navy (16 Dec 2026, bolder).
+    secondaryContainer: VelixPalette.ink,
+    onSecondaryContainer: VelixPalette.onInk,
     tertiary: VelixPalette.brass,
     onTertiary: VelixPalette.paper,
     tertiaryContainer: VelixPalette.brassSoft,
@@ -65,8 +71,8 @@ class AppTheme {
     onPrimaryContainer: VelixPalette.nightInk,
     secondary: VelixPalette.nightCopper,
     onSecondary: VelixPalette.nightOnCopper,
-    secondaryContainer: VelixPalette.nightCopperSoft,
-    onSecondaryContainer: VelixPalette.nightOnCopperSoft,
+    secondaryContainer: VelixPalette.nightOrange,
+    onSecondaryContainer: VelixPalette.nightOnOrange,
     tertiary: VelixPalette.nightBrass,
     onTertiary: VelixPalette.nightOnInk,
     tertiaryContainer: VelixPalette.nightBrassSoft,
@@ -114,7 +120,7 @@ class AppTheme {
       extensions: [v],
       textSelectionTheme: TextSelectionThemeData(
         cursorColor: c.secondary,
-        selectionColor: c.secondaryContainer,
+        selectionColor: v.action.withValues(alpha: 0.35),
         selectionHandleColor: c.secondary,
       ),
       appBarTheme: AppBarTheme(
@@ -138,8 +144,8 @@ class AppTheme {
       dividerTheme: DividerThemeData(color: c.outlineVariant, thickness: 1, space: 1),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: c.primary,
-          foregroundColor: c.onPrimary,
+          backgroundColor: v.action,
+          foregroundColor: v.onAction,
           disabledBackgroundColor: c.surfaceContainerHigh,
           disabledForegroundColor: c.onSurfaceVariant,
           elevation: 0,
@@ -151,8 +157,10 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: c.primary,
-          foregroundColor: c.onPrimary,
+          backgroundColor: v.action,
+          foregroundColor: v.onAction,
+          disabledBackgroundColor: c.surfaceContainerHigh,
+          disabledForegroundColor: c.onSurfaceVariant,
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 20),
           textStyle: text.titleMedium,
@@ -175,8 +183,8 @@ class AppTheme {
         style: IconButton.styleFrom(foregroundColor: c.onSurface),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
-        backgroundColor: c.primary,
-        foregroundColor: c.onPrimary,
+        backgroundColor: v.action,
+        foregroundColor: v.onAction,
         elevation: 0,
         shape: rounded(VelixRadius.indicator),
       ),
@@ -216,20 +224,20 @@ class AppTheme {
         checkmarkColor: c.onSecondaryContainer,
         labelStyle: text.labelLarge,
         secondaryLabelStyle: text.labelLarge?.copyWith(color: c.onSecondaryContainer),
-        side: BorderSide(color: c.outline),
+        side: BorderSide(color: c.onSurface, width: 1.5),
         shape: rounded(VelixRadius.chip),
         padding: const EdgeInsets.symmetric(horizontal: 4),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: c.surfaceContainer,
+        backgroundColor: c.brightness == Brightness.light ? paper : c.surfaceContainer,
         surfaceTintColor: Colors.transparent,
         indicatorColor: c.secondaryContainer,
         height: 80,
         elevation: 0,
         labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => text.labelMedium?.copyWith(
-            color: states.contains(WidgetState.selected) ? c.onSurface : c.onSurfaceVariant,
-          ),
+          (states) => states.contains(WidgetState.selected)
+              ? text.labelMedium?.copyWith(color: c.onSurface, fontWeight: FontWeight.w800)
+              : text.labelMedium?.copyWith(color: c.onSurfaceVariant),
         ),
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
@@ -241,7 +249,7 @@ class AppTheme {
         ),
       ),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
-        backgroundColor: c.surfaceContainer,
+        backgroundColor: c.brightness == Brightness.light ? paper : c.surfaceContainer,
         selectedItemColor: c.onSurface,
         unselectedItemColor: c.onSurfaceVariant,
         selectedLabelStyle: text.labelMedium,
@@ -252,7 +260,7 @@ class AppTheme {
       tabBarTheme: TabBarThemeData(
         labelColor: c.onSurface,
         unselectedLabelColor: c.onSurfaceVariant,
-        indicatorColor: c.secondary,
+        indicatorColor: v.action,
         labelStyle: text.titleSmall,
         unselectedLabelStyle: text.titleSmall,
         dividerColor: c.outlineVariant,
@@ -286,7 +294,7 @@ class AppTheme {
         subtitleTextStyle: text.bodySmall,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(
-        color: c.secondary,
+        color: v.action,
         linearTrackColor: c.outlineVariant,
         circularTrackColor: Colors.transparent,
       ),

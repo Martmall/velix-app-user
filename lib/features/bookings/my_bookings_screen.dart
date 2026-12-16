@@ -20,10 +20,11 @@ class MyBookingsScreen extends ConsumerWidget {
     if (!auth.isAuthenticated) {
       return Scaffold(
         body: SafeArea(
+          top: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const VelixPageTitle('Bookings'),
+              const VelixHeaderBand('Bookings'),
               Expanded(
                 child: Center(
                   child: VelixStatePanel(
@@ -89,19 +90,24 @@ class MyBookingsScreen extends ConsumerWidget {
       length: 3,
       child: Scaffold(
         body: SafeArea(
+          top: false,
           bottom: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const VelixPageTitle('Bookings', padding: EdgeInsets.fromLTRB(16, 16, 16, 8)),
-              TabBar(
-                isScrollable: true,
-                tabAlignment: TabAlignment.start,
-                tabs: [
-                  Tab(text: tab('Upcoming', upcoming.length)),
-                  Tab(text: tab('Past', past.length)),
-                  Tab(text: tab("Didn't go ahead", other.length)),
-                ],
+              VelixHeaderBand(
+                'Bookings',
+                bottom: TabBar(
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  padding: EdgeInsets.zero,
+                  labelPadding: const EdgeInsets.only(right: 24),
+                  tabs: [
+                    Tab(text: tab('Upcoming', upcoming.length)),
+                    Tab(text: tab('Past', past.length)),
+                    Tab(text: tab("Didn't go ahead", other.length)),
+                  ],
+                ),
               ),
               Expanded(
                 child: TabBarView(

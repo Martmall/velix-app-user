@@ -42,6 +42,10 @@ Future<void> tapText(WidgetTester tester, String text) async {
   final finder = find.text(text);
   if (finder.evaluate().isEmpty) {
     await tester.scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).last);
+    // Bring it to the top of the list: scrolled only just into view, it can sit under the
+    // navigation bar and the tap lands on a tab instead.
+    await tester.ensureVisible(finder.first);
+    await tester.pump();
   }
   await tester.tap(finder.first);
   await settle(tester);

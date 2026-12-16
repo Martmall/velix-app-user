@@ -6,7 +6,7 @@ enum VelixButtonKind { filled, outlined, quiet }
 
 /// The Velix buttons (DESIGN.md "Buttons"): 52px, 12px radius, full width by default.
 ///
-/// - filled: ink with the copper brand dot on light screens. One per screen: the next step.
+/// - filled: bright orange with a navy label and navy brand dot on light screens. One per screen: the next step.
 /// - outlined: secondary actions.
 /// - quiet: a text action in copper ("See all", "Resend code").
 ///
@@ -73,7 +73,7 @@ class VelixButton extends StatelessWidget {
               Container(
                 width: 8,
                 height: 8,
-                decoration: const BoxDecoration(color: VelixPalette.copper, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
               const SizedBox(width: 10),
             ],
@@ -87,8 +87,8 @@ class VelixButton extends StatelessWidget {
     final Widget button;
     switch (kind) {
       case VelixButtonKind.filled:
-        final bg = destructive ? scheme.error : scheme.primary;
-        final fg = destructive ? scheme.onError : scheme.onPrimary;
+        final bg = destructive ? scheme.error : VelixColors.of(context).action;
+        final fg = destructive ? scheme.onError : VelixColors.of(context).onAction;
         button = FilledButton(
           onPressed: action,
           style: FilledButton.styleFrom(

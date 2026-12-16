@@ -1,9 +1,34 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../theme/app_theme.dart';
 
+/// The theme for anything drawn on a navy plate (top bar, header band): white type, muted
+/// light grey for secondary text, orange for quiet actions and the tab indicator.
+ThemeData velixPlateTheme(BuildContext context) {
+  final theme = Theme.of(context);
+  final v = VelixColors.of(context);
+  return theme.copyWith(
+    colorScheme: theme.colorScheme.copyWith(
+      onSurface: v.onVault,
+      onSurfaceVariant: v.onVaultMuted,
+      secondary: v.action,
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(foregroundColor: v.action, textStyle: theme.textTheme.labelLarge),
+    ),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(foregroundColor: v.onVault)),
+    tabBarTheme: theme.tabBarTheme.copyWith(
+      labelColor: v.onVault,
+      unselectedLabelColor: v.onVaultMuted,
+      indicatorColor: v.action,
+      dividerColor: Colors.transparent,
+    ),
+  );
+}
+
 /// The top app bar (DESIGN.md "Navigation"): 64px, title-large, a back button when there is
-/// somewhere to go back to, trailing actions. Flat on the stone ground.
+/// somewhere to go back to, trailing actions. A navy plate with white type (16 Dec 2026).
 class VelixTopBar extends StatelessWidget implements PreferredSizeWidget {
   const VelixTopBar({super.key, this.title, this.actions = const [], this.onBack, this.showBack, this.bottom});
 
@@ -21,18 +46,77 @@ class VelixTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final canBack = showBack ?? (onBack != null || Navigator.of(context).canPop());
-    return AppBar(
-      automaticallyImplyLeading: false,
-      leading: canBack
-          ? IconButton(
-              tooltip: 'Back',
-              icon: const Icon(Icons.arrow_back_rounded),
-              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-            )
-          : null,
-      title: title == null ? null : Text(title!),
-      actions: [...actions, const SizedBox(width: 4)],
-      bottom: bottom,
+    final v = VelixColors.of(context);
+    return Theme(
+      data: velixPlateTheme(context),
+      child: AppBar(
+        backgroundColor: v.vault,
+        foregroundColor: v.onVault,
+        systemOverlayStyle: SystemUiOverlayStyle.light,
+        titleTextStyle: Theme.of(context).textTheme.titleLarge!.copyWith(color: v.onVault),
+        automaticallyImplyLeading: false,
+        leading: canBack
+            ? IconButton(
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back_rounded),
+                onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+              )
+            : null,
+        title: title == null ? null : Text(title!),
+        actions: [...actions, const SizedBox(width: 4)],
+        bottom: bottom,
+      ),
+    );
+  }
+}
+
+/// The navy header plate of a hub screen (Bookings, Account, Earnings…): runs up under the
+/// status bar, with a large white title, an optional trailing action and an optional strip
+/// underneath (tabs, a balance). Put it above the scrolling content, not inside it, and use
+/// `SafeArea(top: false)` around the screen so the plate reaches the top edge.
+class VelixHeaderBand extends StatelessWidget {
+  const VelixHeaderBand(this.title, {super.key, this.subtitle, this.trailing, this.bottom});
+
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+  final Widget? bottom;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = VelixColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final top = MediaQuery.viewPaddingOf(context).top;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Theme(
+        data: velixPlateTheme(context),
+        child: Material(
+          color: v.vault,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(16, top + 16, 12, bottom == null ? 20 : 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(title, style: text.headlineMedium!.copyWith(color: v.onVault)),
+                    ),
+                    if (trailing != null) trailing!,
+                  ],
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 6),
+                  Text(subtitle!, style: text.bodyMedium!.copyWith(color: v.onVaultMuted)),
+                ],
+                if (bottom != null) ...[const SizedBox(height: 12), bottom!],
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

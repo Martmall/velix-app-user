@@ -18,6 +18,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
     required this.onSuccessContainer,
     required this.warningContainer,
     required this.onWarningContainer,
+    required this.action,
+    required this.onAction,
   });
 
   final Color vault;
@@ -30,6 +32,10 @@ class VelixColors extends ThemeExtension<VelixColors> {
   final Color warningContainer;
   final Color onWarningContainer;
 
+  /// The bold orange of filled buttons and selected states on navy, with its navy label.
+  final Color action;
+  final Color onAction;
+
   static const light = VelixColors(
     vault: VelixPalette.vault,
     onVault: VelixPalette.onVault,
@@ -40,6 +46,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
     onSuccessContainer: VelixPalette.onGoSoft,
     warningContainer: VelixPalette.amberSoft,
     onWarningContainer: VelixPalette.onAmberSoft,
+    action: VelixPalette.orange,
+    onAction: VelixPalette.onOrange,
   );
 
   static const night = VelixColors(
@@ -52,6 +60,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
     onSuccessContainer: VelixPalette.nightOnGoSoft,
     warningContainer: VelixPalette.nightAmberSoft,
     onWarningContainer: VelixPalette.nightOnAmberSoft,
+    action: VelixPalette.nightOrange,
+    onAction: VelixPalette.nightOnOrange,
   );
 
   static VelixColors of(BuildContext context) =>
@@ -68,6 +78,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
     Color? onSuccessContainer,
     Color? warningContainer,
     Color? onWarningContainer,
+    Color? action,
+    Color? onAction,
   }) {
     return VelixColors(
       vault: vault ?? this.vault,
@@ -79,6 +91,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
       onSuccessContainer: onSuccessContainer ?? this.onSuccessContainer,
       warningContainer: warningContainer ?? this.warningContainer,
       onWarningContainer: onWarningContainer ?? this.onWarningContainer,
+      action: action ?? this.action,
+      onAction: onAction ?? this.onAction,
     );
   }
 
@@ -95,6 +109,8 @@ class VelixColors extends ThemeExtension<VelixColors> {
       onSuccessContainer: Color.lerp(onSuccessContainer, other.onSuccessContainer, t)!,
       warningContainer: Color.lerp(warningContainer, other.warningContainer, t)!,
       onWarningContainer: Color.lerp(onWarningContainer, other.onWarningContainer, t)!,
+      action: Color.lerp(action, other.action, t)!,
+      onAction: Color.lerp(onAction, other.onAction, t)!,
     );
   }
 }

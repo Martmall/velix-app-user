@@ -76,7 +76,10 @@ class VelixSearchSheet extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   if (light) ...[
-                    Container(width: 8, height: 8, decoration: const BoxDecoration(color: VelixPalette.copper, shape: BoxShape.circle)),
+                    Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: VelixColors.of(context).onAction, shape: BoxShape.circle)),
                     const SizedBox(width: 10),
                   ],
                   Text(actionLabel),
