@@ -75,7 +75,8 @@ class _HomeDashboardScreenState extends ConsumerState<HomeDashboardScreen> {
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Color(0xB30A101E), Color(0x330A101E), Color(0xCC0A101E)],
+                      // Navy wash (16 Dec 2026, bolder colours): the photo reads as part of the navy header.
+                      colors: [Color(0xE614213D), Color(0x8C14213D), Color(0xF214213D)],
                       stops: [0, 0.45, 1],
                     ),
                   ),

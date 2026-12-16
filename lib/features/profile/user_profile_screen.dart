@@ -84,10 +84,11 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     if (user == null) {
       return Scaffold(
         body: SafeArea(
+          top: false,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const VelixPageTitle('Account'),
+              const VelixHeaderBand('Account'),
               Expanded(
                 child: Center(
                   child: VelixStatePanel(
@@ -118,12 +119,13 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     final licence = (user.licenseVerificationStatus ?? 'UNVERIFIED').toUpperCase();
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 32),
+      body: Column(
+        children: [
+          const VelixHeaderBand('Account'),
+          Expanded(
+            child: ListView(
+          padding: const EdgeInsets.only(top: 16, bottom: 32),
           children: [
-            const VelixPageTitle('Account', padding: EdgeInsets.fromLTRB(16, 16, 16, 12)),
 
             // Who you are.
             VelixGroup(
@@ -266,6 +268,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
             ),
           ],
         ),
+          ),
+        ],
       ),
     );
   }
