@@ -174,8 +174,8 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
         if (!open) return null;
         return VelixDockButton(label: 'Pay ${formatNaira(b.totalPrice)}', busy: _busy, onPressed: () => _pay(b));
       case BookingStatus.active:
-        // Back from trip updates returns here (push, not go).
-        return VelixDockButton(label: 'Live trip updates', onPressed: () => context.push(AppRoutes.tripUpdates));
+        // Back from the return comes here; the booking is refetched when it completes.
+        return VelixDockButton(label: 'Return the car', onPressed: () => context.push(AppRoutes.returnFor(b.id)));
       case BookingStatus.completed:
         return VelixDockButton(label: 'Leave a review', onPressed: () => context.push(AppRoutes.leaveReview));
       case BookingStatus.rejected:
@@ -204,7 +204,7 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
       ('Partner accepts', reached == 0 ? 'Waiting for their answer' : null, at(0)),
       ('Pay to confirm', reached == 1 ? 'The car is held while you pay' : null, at(1)),
       ('Pick up the car', reached == 2 ? 'Check the car, sign, show your code' : null, at(2)),
-      ('Return the car', null, at(3)),
+      ('Return the car', reached == 3 ? 'Check the return, show your code' : null, at(3)),
     ];
   }
 }
@@ -285,7 +285,12 @@ class _StatusBanner extends StatelessWidget {
           body: 'When you meet the partner, tap Pick up the car. You check the car together, sign, and show them your code.',
         );
       case BookingStatus.active:
-        return const VelixBanner(tone: BannerTone.success, icon: Icons.directions_car_outlined, title: 'Trip in progress');
+        return const VelixBanner(
+          tone: BannerTone.success,
+          icon: Icons.directions_car_outlined,
+          title: 'Trip in progress',
+          body: 'When you bring the car back, tap Return the car. You check it together, confirm, and show the partner your code.',
+        );
       case BookingStatus.completed:
         return const VelixBanner(tone: BannerTone.neutral, icon: Icons.flag_outlined, title: 'Trip completed', body: 'Thanks for riding with Velix.');
       case BookingStatus.rejected:

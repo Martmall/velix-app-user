@@ -16,6 +16,7 @@ import '../../features/booking/booking_date_location_screen.dart';
 import '../../features/booking/booking_summary_screen.dart';
 import '../../features/bookings/user_booking_detail_screen.dart';
 import '../../features/bookings/user_pickup_screen.dart';
+import '../../features/bookings/user_return_screen.dart';
 import '../../features/booking/booking_confirmation_screen.dart';
 import '../../features/trip/trip_updates_screen.dart';
 import '../../features/trip/vehicle_access_screen.dart';
@@ -96,6 +97,10 @@ GoRouter createUserAppRouter({String initialLocation = AppRoutes.welcome}) => Go
     GoRoute(
       path: '${AppRoutes.pickup}/:id',
       builder: (context, state) => UserPickupScreen(bookingId: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '${AppRoutes.carReturn}/:id',
+      builder: (context, state) => UserReturnScreen(bookingId: state.pathParameters['id']!),
     ),
 
     GoRoute(path: AppRoutes.tripUpdates, builder: (context, state) => const TripUpdatesScreen()),

@@ -295,6 +295,7 @@ Future<void> shoot(
   Object? extra,
   Future<void> Function(WidgetTester tester)? interact,
   IPickupRepository? pickups,
+  IReturnRepository? returns,
 
   /// Draws the app's navigation bar with this tab selected (hub screens live in the shell).
   int? tab,
@@ -338,6 +339,7 @@ Future<void> shoot(
           paymentRepositoryProvider.overrideWithValue(FakePayments()),
           supportRepositoryProvider.overrideWithValue(FakeSupport()),
           if (pickups != null) pickupRepositoryProvider.overrideWithValue(pickups),
+          if (returns != null) returnRepositoryProvider.overrideWithValue(returns),
         ],
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
