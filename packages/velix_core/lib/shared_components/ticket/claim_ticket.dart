@@ -350,7 +350,7 @@ class VelixDockButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final light = Theme.of(context).brightness == Brightness.light;
+    final v = VelixColors.of(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 18),
       decoration: BoxDecoration(
@@ -368,24 +368,23 @@ class VelixDockButton extends StatelessWidget {
           child: FilledButton(
             onPressed: busy ? null : onPressed,
             style: FilledButton.styleFrom(
-              backgroundColor: scheme.primary,
-              foregroundColor: scheme.onPrimary,
+              // The bold palette (16 Dec): the one main action on a screen is orange.
+              backgroundColor: v.action,
+              foregroundColor: v.onAction,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(VelixRadius.control)),
               textStyle: Theme.of(context).textTheme.titleMedium,
             ),
             child: busy
-                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: scheme.onPrimary))
+                ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: v.onAction))
                 : Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (light) ...[
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(color: VelixPalette.copper, shape: BoxShape.circle),
-                        ),
-                        const SizedBox(width: 10),
-                      ],
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(color: v.onAction, shape: BoxShape.circle),
+                      ),
+                      const SizedBox(width: 10),
                       Flexible(child: Text(label, overflow: TextOverflow.ellipsis)),
                     ],
                   ),

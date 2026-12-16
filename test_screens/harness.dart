@@ -294,6 +294,7 @@ Future<void> shoot(
   ThemeMode mode = ThemeMode.light,
   Object? extra,
   Future<void> Function(WidgetTester tester)? interact,
+  IPickupRepository? pickups,
 
   /// Draws the app's navigation bar with this tab selected (hub screens live in the shell).
   int? tab,
@@ -336,6 +337,7 @@ Future<void> shoot(
           bookingRepositoryProvider.overrideWithValue(FakeBookings(bookings)),
           paymentRepositoryProvider.overrideWithValue(FakePayments()),
           supportRepositoryProvider.overrideWithValue(FakeSupport()),
+          if (pickups != null) pickupRepositoryProvider.overrideWithValue(pickups),
         ],
         child: MaterialApp.router(
           debugShowCheckedModeBanner: false,
@@ -362,4 +364,7 @@ Future<void> shoot(
 
   final suffix = mode == ThemeMode.dark ? '-night' : (size == narrowPhone ? '-narrow' : '');
   await expectLater(find.byType(MaterialApp), matchesGoldenFile('shots/$shotSet/$name$suffix.png'));
+  // Stop screens that refresh on a timer.
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 6));
 }
