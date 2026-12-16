@@ -11,7 +11,7 @@ import '../../providers/user_app_providers.dart';
 /// on the partner or on payment. What the customer can do follows the server's state:
 ///   - waiting for the partner: time left to answer; cancel.
 ///   - waiting for payment: a live countdown of the hold and the one Pay button; cancel.
-///   - confirmed: the booking number to show at pickup; cancel (with the refund shown first).
+///   - confirmed: the pickup (check the car, sign, show the code); cancel (refund shown first).
 ///   - on trip: live trip updates. Completed: leave a review.
 ///   - declined / expired / cancelled: said plainly, with a way to find another car.
 class UserBookingDetailScreen extends ConsumerStatefulWidget {
@@ -182,8 +182,10 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
       case BookingStatus.expired:
       case BookingStatus.cancelled:
         return VelixDockButton(label: 'Find another car', onPressed: () => context.go(AppRoutes.home));
-      case BookingStatus.awaitingPartner:
       case BookingStatus.confirmed:
+        // Back from the pickup returns here; the booking is refetched when it completes.
+        return VelixDockButton(label: 'Pick up the car', onPressed: () => context.push(AppRoutes.pickupFor(b.id)));
+      case BookingStatus.awaitingPartner:
         return null;
     }
   }
@@ -201,7 +203,7 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
     return [
       ('Partner accepts', reached == 0 ? 'Waiting for their answer' : null, at(0)),
       ('Pay to confirm', reached == 1 ? 'The car is held while you pay' : null, at(1)),
-      ('Pick up the car', 'Show your booking number', at(2)),
+      ('Pick up the car', reached == 2 ? 'Check the car, sign, show your code' : null, at(2)),
       ('Return the car', null, at(3)),
     ];
   }
@@ -276,11 +278,11 @@ class _StatusBanner extends StatelessWidget {
           ),
         );
       case BookingStatus.confirmed:
-        return VelixBanner(
+        return const VelixBanner(
           tone: BannerTone.success,
           icon: Icons.check_circle_outline,
           title: 'Booking confirmed',
-          body: 'Show your booking number ${bookingReference(b.id)} to the partner at pickup.',
+          body: 'When you meet the partner, tap Pick up the car. You check the car together, sign, and show them your code.',
         );
       case BookingStatus.active:
         return const VelixBanner(tone: BannerTone.success, icon: Icons.directions_car_outlined, title: 'Trip in progress');

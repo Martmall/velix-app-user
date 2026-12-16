@@ -18,6 +18,8 @@ class AppRoutes {
   static const String bookingConfirmation = '/user/booking/success';
   static const String bookingDetail = '/user/booking/detail';
   static String bookingDetailFor(String id) => '$bookingDetail/$id';
+  static const String pickup = '/user/booking/pickup';
+  static String pickupFor(String bookingId) => '$pickup/$bookingId';
   
   static const String tripUpdates = '/user/trip';
   static const String vehicleAccess = '/user/vehicle-access';
