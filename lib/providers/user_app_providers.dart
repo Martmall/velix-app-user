@@ -9,6 +9,7 @@ final bookingRepositoryProvider = Provider<IBookingRepository>((ref) => RemoteBo
 final paymentRepositoryProvider = Provider<IPaymentRepository>((ref) => RemotePaymentRepository());
 final supportRepositoryProvider = Provider<ISupportRepository>((ref) => RemoteSupportRepository());
 final pickupRepositoryProvider = Provider<IPickupRepository>((ref) => RemotePickupRepository());
+final returnRepositoryProvider = Provider<IReturnRepository>((ref) => RemoteReturnRepository());
 
 // User Auth State
 class AuthState {

@@ -1,5 +1,7 @@
-/// The pickup handover (velix-web pickup.service.ts). The server enforces every step; these
-/// models only carry what it returns.
+/// The pickup handover and the car return (velix-web pickup.service.ts, return.service.ts). Both
+/// are the same kind of session; a return adds what changed since pickup, the customer's answer
+/// and the partner's clearance. The server enforces every step; these models only carry what it
+/// returns.
 enum PickupStatus { open, inspected, signed, completed, cancelled }
 
 PickupStatus _status(String? raw) => switch ((raw ?? '').toUpperCase()) {
@@ -76,9 +78,51 @@ class PickupInspection {
   }
 }
 
+/// What changed between the pickup and the return inspection (return sessions only).
+class ReturnComparison {
+  final int kmDriven;
+
+  /// Return minus pickup, in eighths of a tank: negative means it came back with less.
+  final int fuelChangeEighths;
+  final List<({String key, String label, String? note})> newIssues;
+  final int lateMinutes;
+  const ReturnComparison({required this.kmDriven, required this.fuelChangeEighths, required this.newIssues, required this.lateMinutes});
+
+  factory ReturnComparison.fromJson(Map<String, dynamic> j) => ReturnComparison(
+        kmDriven: (j['kmDriven'] as num?)?.toInt() ?? 0,
+        fuelChangeEighths: (j['fuelChangeEighths'] as num?)?.toInt() ?? 0,
+        newIssues: (j['newIssues'] as List? ?? const [])
+            .whereType<Map>()
+            .map((m) => (key: '${m['key']}', label: '${m['label']}', note: m['note'] as String?))
+            .toList(),
+        lateMinutes: (j['lateMinutes'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// The customer's answer to the return statement.
+class ReturnAcknowledgement {
+  final bool agreed;
+  final String? note;
+  final String? disputeId;
+  final String? name;
+  final DateTime? at;
+  const ReturnAcknowledgement({required this.agreed, this.note, this.disputeId, this.name, this.at});
+
+  factory ReturnAcknowledgement.fromJson(Map<String, dynamic> j) => ReturnAcknowledgement(
+        agreed: j['answer'] == 'agreed',
+        note: j['note'] as String?,
+        disputeId: j['disputeId'] as String?,
+        name: j['name'] as String?,
+        at: _date(j['at']),
+      );
+}
+
 class PickupSession {
   final String id;
   final String bookingId;
+
+  /// True for a return session (kind RETURN), false for a pickup.
+  final bool isReturn;
   final PickupStatus status;
   final List<String> requiredPhotos;
   final List<PickupPhoto> photos;
@@ -91,9 +135,18 @@ class PickupSession {
   final DateTime? completedAt;
   final String? cancelReason;
 
+  /// Return only: the pickup reading it's measured against, and what changed.
+  final int? pickupOdometerKm;
+  final int? pickupFuelEighths;
+  final ReturnComparison? comparison;
+  final ReturnAcknowledgement? acknowledgement;
+  final DateTime? clearedAt;
+  final String? clearanceNotes;
+
   const PickupSession({
     required this.id,
     required this.bookingId,
+    this.isReturn = false,
     required this.status,
     required this.requiredPhotos,
     required this.photos,
@@ -105,7 +158,15 @@ class PickupSession {
     this.codeLockedUntil,
     this.completedAt,
     this.cancelReason,
+    this.pickupOdometerKm,
+    this.pickupFuelEighths,
+    this.comparison,
+    this.acknowledgement,
+    this.clearedAt,
+    this.clearanceNotes,
   });
+
+  bool get cleared => clearedAt != null;
 
   PickupPhoto? photoFor(String angle) => photos.where((p) => p.angle == angle).firstOrNull;
   int get photosTaken => requiredPhotos.where((a) => photoFor(a) != null).length;
@@ -114,21 +175,33 @@ class PickupSession {
   factory PickupSession.fromJson(Map<String, dynamic> j) {
     List<Map<String, dynamic>> maps(dynamic raw) =>
         raw is List ? raw.whereType<Map>().map((m) => Map<String, dynamic>.from(m)).toList() : const [];
-    final signature = j['signature'] is Map ? Map<String, dynamic>.from(j['signature'] as Map) : null;
+    Map<String, dynamic>? map(dynamic raw) => raw is Map ? Map<String, dynamic>.from(raw) : null;
+    final signature = map(j['signature']);
+    final ack = map(j['acknowledgement']);
+    final pickupReading = map(j['pickupReading']);
+    final comparison = map(j['comparison']);
+    final clearance = map(j['clearance']);
     return PickupSession(
       id: '${j['id']}',
       bookingId: '${j['bookingId']}',
+      isReturn: '${j['kind']}'.toUpperCase() == 'RETURN',
       status: _status(j['status'] as String?),
       requiredPhotos: (j['requiredPhotos'] as List? ?? const []).map((e) => '$e').toList(),
       photos: maps(j['photos']).map(PickupPhoto.fromJson).toList(),
       checklistItems: maps(j['checklistItems']).map((m) => ChecklistItem('${m['key']}', '${m['label']}')).toList(),
       inspection: j['inspection'] is Map ? PickupInspection.fromJson(Map<String, dynamic>.from(j['inspection'] as Map)) : null,
-      signedName: signature?['name'] as String?,
-      signedAt: _date(signature?['signedAt']),
+      signedName: (signature ?? ack)?['name'] as String?,
+      signedAt: _date(signature?['signedAt'] ?? ack?['at']),
       codeExpiresAt: _date(j['codeExpiresAt']),
       codeLockedUntil: _date(j['codeLockedUntil']),
       completedAt: _date(j['completedAt']),
       cancelReason: j['cancelReason'] as String?,
+      pickupOdometerKm: (pickupReading?['odometerKm'] as num?)?.toInt(),
+      pickupFuelEighths: (pickupReading?['fuelEighths'] as num?)?.toInt(),
+      comparison: comparison == null ? null : ReturnComparison.fromJson(comparison),
+      acknowledgement: ack == null ? null : ReturnAcknowledgement.fromJson(ack),
+      clearedAt: _date(clearance?['clearedAt']),
+      clearanceNotes: clearance?['notes'] as String?,
     );
   }
 }
@@ -147,12 +220,45 @@ class PickupAgreement {
   const PickupAgreement({required this.version, required this.text, required this.hash});
 }
 
-/// The customer's pickup code. The server returns it only when it's made, never again.
+/// The customer's pickup or return code. The server returns it only when it's made, never again.
 class PickupCode {
   final String code;
   final DateTime expiresAt;
-  const PickupCode({required this.code, required this.expiresAt});
+
+  /// Return only: the dispute opened because the customer disagreed.
+  final String? disputeId;
+  const PickupCode({required this.code, required this.expiresAt, this.disputeId});
 
   factory PickupCode.fromJson(Map<String, dynamic> j) =>
-      PickupCode(code: '${j['code']}', expiresAt: _date(j['expiresAt']) ?? DateTime.now());
+      PickupCode(code: '${j['code']}', expiresAt: _date(j['expiresAt']) ?? DateTime.now(), disputeId: j['disputeId'] as String?);
+}
+
+/// A completed return still waiting for the partner to clear the car (GET /returns/uncleared).
+class UnclearedReturn {
+  final String id;
+  final String bookingId;
+  final DateTime? completedAt;
+  final bool disputed;
+  final String vehicleName;
+  final String? plateNumber;
+  const UnclearedReturn({
+    required this.id,
+    required this.bookingId,
+    this.completedAt,
+    this.disputed = false,
+    required this.vehicleName,
+    this.plateNumber,
+  });
+
+  factory UnclearedReturn.fromJson(Map<String, dynamic> j) {
+    final v = j['vehicle'] is Map ? Map<String, dynamic>.from(j['vehicle'] as Map) : const <String, dynamic>{};
+    return UnclearedReturn(
+      id: '${j['id']}',
+      bookingId: '${j['bookingId']}',
+      completedAt: _date(j['completedAt']),
+      disputed: j['acknowledgement'] == 'disputed',
+      vehicleName: [v['year'], v['make'], v['model']].where((e) => e != null && '$e'.isNotEmpty).join(' '),
+      plateNumber: v['plateNumber'] as String?,
+    );
+  }
 }

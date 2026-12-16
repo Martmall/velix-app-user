@@ -51,7 +51,7 @@ Future<void> pump(WidgetTester tester, BookingModel b) async {
         path: '${AppRoutes.bookingDetail}/:id',
         builder: (_, state) => UserBookingDetailScreen(bookingId: state.pathParameters['id']!),
       ),
-      for (final path in [AppRoutes.tripUpdates, AppRoutes.home, AppRoutes.leaveReview])
+      for (final path in [AppRoutes.returnFor('cmwp47c5u000ef5kcc07lvxat'), AppRoutes.home, AppRoutes.leaveReview])
         GoRoute(path: path, builder: (_, __) => Scaffold(body: Text('route $path'))),
     ],
   );
@@ -101,12 +101,12 @@ void main() {
     expect(find.text('Cancel booking'), findsOneWidget);
   });
 
-  testWidgets('on trip: live trip updates is the action, and Back from it returns here', (tester) async {
+  testWidgets('on trip: returning the car is the action, and Back from it returns here', (tester) async {
     await pump(tester, booking(BookingStatus.active));
     expect(find.text('Trip in progress'), findsOneWidget);
-    await tester.tap(find.text('Live trip updates'));
+    await tester.tap(find.text('Return the car'));
     await tester.pumpAndSettle();
-    expect(find.text('route ${AppRoutes.tripUpdates}'), findsOneWidget);
+    expect(find.text('route ${AppRoutes.returnFor('cmwp47c5u000ef5kcc07lvxat')}'), findsOneWidget);
     final nav = tester.state<NavigatorState>(find.byType(Navigator).last);
     nav.pop();
     await tester.pump(const Duration(milliseconds: 400));

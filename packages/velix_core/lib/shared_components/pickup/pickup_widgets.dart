@@ -5,12 +5,16 @@ import '../../theme/app_theme.dart';
 import '../ticket/claim_ticket.dart';
 import '../time/countdown.dart';
 
-/// Where the handover is, for both sides: photos, inspection, signature, code.
+/// Where the handover is, for both sides: photos, inspection, signature (or, at return, the
+/// customer's answer), code. The session's [PickupSession.isReturn] picks the wording.
 class PickupProgress extends StatelessWidget {
-  const PickupProgress({super.key, required this.session, required this.forCustomer});
+  const PickupProgress({super.key, required this.session, required this.forCustomer, this.isReturn = false});
 
   final PickupSession? session;
   final bool forCustomer;
+
+  /// Return wording before a session exists (a started session says so itself).
+  final bool isReturn;
 
   @override
   Widget build(BuildContext context) {
@@ -24,11 +28,14 @@ class PickupProgress extends StatelessWidget {
     };
     TicketStep at(int i) => i < rank ? TicketStep.done : (i == rank ? TicketStep.current : TicketStep.upcoming);
     final photos = session == null ? null : '${session!.photosTaken} of ${session!.requiredPhotos.length} taken';
+    final back = isReturn || (session?.isReturn ?? false);
     return StepList([
       ('Photos of the car', photos, s == PickupStatus.open && session!.allPhotosTaken ? TicketStep.done : at(0)),
       ('Inspection', forCustomer ? 'The partner checks the car with you' : 'Mileage, fuel and checks', s == PickupStatus.open && session!.allPhotosTaken ? TicketStep.current : at(1)),
-      ('Customer signs', forCustomer ? 'You read and sign the agreement' : 'In their app', at(2)),
-      ('Pickup code', forCustomer ? 'Show it to the partner' : 'The customer shows you their code', at(3)),
+      back
+          ? ('Customer confirms', forCustomer ? 'You agree, or say what\'s wrong' : 'In their app', at(2))
+          : ('Customer signs', forCustomer ? 'You read and sign the agreement' : 'In their app', at(2)),
+      (back ? 'Return code' : 'Pickup code', forCustomer ? 'Show it to the partner' : 'The customer shows you their code', at(3)),
     ]);
   }
 }
@@ -215,10 +222,19 @@ class PickupInspectionSummary extends StatelessWidget {
 
 String _thousands(int n) => n.toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
 
-/// The customer's pickup code, on the navy stub: big digits, the time left, a new one when it runs out.
+/// The customer's pickup (or return) code, on the navy stub: big digits, the time left, a new one
+/// when it runs out.
 class PickupCodeStub extends StatelessWidget {
-  const PickupCodeStub({super.key, required this.code, required this.onExpired, required this.onRenew, this.renewing = false});
+  const PickupCodeStub({
+    super.key,
+    required this.code,
+    required this.onExpired,
+    required this.onRenew,
+    this.renewing = false,
+    this.title = 'YOUR PICKUP CODE',
+  });
 
+  final String title;
   final PickupCode? code;
   final VoidCallback onExpired;
   final VoidCallback onRenew;
@@ -239,7 +255,7 @@ class PickupCodeStub extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('YOUR PICKUP CODE', style: VelixTypography.dataSmall.copyWith(color: v.onVaultMuted)),
+              Text(title, style: VelixTypography.dataSmall.copyWith(color: v.onVaultMuted)),
               const SizedBox(height: 10),
               if (live)
                 FittedBox(
@@ -275,6 +291,119 @@ class PickupCodeStub extends StatelessWidget {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Then and now: the pickup reading beside the return one, and what's new. Return sessions only.
+class ReturnComparisonCard extends StatelessWidget {
+  const ReturnComparisonCard({super.key, required this.session});
+
+  final PickupSession session;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = session.comparison;
+    final now = session.inspection;
+    if (c == null || now == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final v = VelixColors.of(context);
+    final text = Theme.of(context).textTheme;
+    final fuel = c.fuelChangeEighths == 0
+        ? 'Same as pickup'
+        : c.fuelChangeEighths < 0
+            ? '${-c.fuelChangeEighths}/8 tank less'
+            : '${c.fuelChangeEighths}/8 tank more';
+    final late = c.lateMinutes == 0
+        ? 'On time'
+        : c.lateMinutes < 60
+            ? '${c.lateMinutes} min late'
+            : '${c.lateMinutes ~/ 60} h ${c.lateMinutes % 60} min late';
+    return ClaimTicket(
+      children: [
+        TicketSection(
+          child: TicketFacts([
+            ('Driven', '${_thousands(c.kmDriven)} km'),
+            ('Fuel', fuel),
+            ('Returned', late),
+          ]),
+        ),
+        const TicketPerforation(),
+        TicketSection(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _ThenNow(
+                label: 'Mileage',
+                then: session.pickupOdometerKm == null ? '—' : '${_thousands(session.pickupOdometerKm!)} km',
+                now: '${_thousands(now.odometerKm)} km',
+              ),
+              _ThenNow(
+                label: 'Fuel',
+                then: session.pickupFuelEighths == null ? '—' : fuelLabel(session.pickupFuelEighths!),
+                now: fuelLabel(now.fuelEighths),
+              ),
+              const SizedBox(height: 8),
+              if (c.newIssues.isEmpty)
+                Row(children: [
+                  Icon(Icons.check_circle, size: 20, color: v.success),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text('Nothing new since pickup', style: text.bodyMedium)),
+                ])
+              else ...[
+                Text('New since pickup', style: text.labelMedium!.copyWith(color: scheme.onSurfaceVariant)),
+                for (final issue in c.newIssues)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(Icons.error, size: 20, color: scheme.error),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(issue.label, style: text.bodyMedium),
+                              if ((issue.note ?? '').isNotEmpty)
+                                Text(issue.note!,
+                                    style: text.bodySmall!.copyWith(color: scheme.error, fontWeight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ThenNow extends StatelessWidget {
+  const _ThenNow({required this.label, required this.then, required this.now});
+  final String label;
+  final String then;
+  final String now;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          SizedBox(width: 72, child: Text(label, style: text.bodySmall!.copyWith(color: scheme.onSurfaceVariant))),
+          Expanded(child: Text(then, style: VelixTypography.dataSmall.copyWith(color: scheme.onSurfaceVariant))),
+          Icon(Icons.arrow_forward, size: 16, color: scheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(child: Text(now, style: VelixTypography.dataSmall.copyWith(color: scheme.onSurface, fontWeight: FontWeight.w700))),
+        ],
       ),
     );
   }
