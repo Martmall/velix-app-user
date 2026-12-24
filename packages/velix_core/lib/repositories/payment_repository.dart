@@ -12,6 +12,9 @@ abstract class IPaymentRepository {
   Future<CheckoutSession> startBookingCheckout(String bookingId);
   Future<PaymentOutcome> confirmBookingCheckout(CheckoutSession session, String transactionId);
   Future<CheckoutSession> startWalletFunding(double amount);
+
+  /// Staging only: marks the booking paid with no money moving (see AppConfig.testPaymentsShown).
+  Future<PaymentOutcome> payBookingForTesting(String bookingId);
   Future<PaymentOutcome> confirmWalletFunding(CheckoutSession session, String transactionId);
   Future<WalletSummary> getWallet();
 
@@ -39,6 +42,9 @@ class RemotePaymentRepository implements IPaymentRepository {
 
   @override
   Future<CheckoutSession> startWalletFunding(double amount) => _remote.initiateWalletFunding(amount);
+
+  @override
+  Future<PaymentOutcome> payBookingForTesting(String bookingId) => _remote.payBookingForTesting(bookingId);
 
   @override
   Future<PaymentOutcome> confirmWalletFunding(CheckoutSession session, String transactionId) =>

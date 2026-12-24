@@ -25,6 +25,11 @@ class AppConfig {
   static bool get isDev => environment == VelixEnvironment.development;
   static bool get isProd => environment == VelixEnvironment.production;
 
+  /// Staging builds (`--dart-define=VELIX_ENV=staging`) and local runs show a test payment
+  /// button beside the real one. Release builds never pass `staging`, and the server refuses
+  /// a test payment unless its own switch is on (ALLOW_TEST_PAYMENTS, test Flutterwave keys).
+  static bool get testPaymentsShown => _envName == 'staging' || isDev;
+
   /// Base URL for API calls, including the `/api` prefix.
   static String get baseUrl {
     if (_apiBaseUrlOverride.isNotEmpty) return _stripTrailingSlash(_apiBaseUrlOverride);
