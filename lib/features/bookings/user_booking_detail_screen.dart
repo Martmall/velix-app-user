@@ -161,6 +161,11 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
                 padding: const EdgeInsets.only(top: 8, bottom: 24),
                 children: [
                   _StatusBanner(booking: booking, onDeadlinePassed: _refresh),
+                  if (booking.driverId != null &&
+                      (booking.status == BookingStatus.confirmed || booking.status == BookingStatus.active)) ...[
+                    const SizedBox(height: 12),
+                    _DriverBanner(booking: booking),
+                  ],
                   const SizedBox(height: 16),
                   _Ticket(booking: booking),
                   if (!booking.status.isClosed || booking.status == BookingStatus.completed) ...[
@@ -445,6 +450,41 @@ class _Ticket extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// When the partner sends a driver: who's coming and where they are (on the way, arrived). The
+/// customer is also pushed at those two steps.
+class _DriverBanner extends ConsumerWidget {
+  final BookingModel booking;
+  const _DriverBanner({required this.booking});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final forReturn = booking.status == BookingStatus.active;
+    final task = ref.watch(bookingDriverTasksProvider(booking.id)).valueOrNull?.openFor(isReturn: forReturn);
+    if (task == null) return const SizedBox.shrink();
+    final first = task.driverName.split(' ').first;
+    final (title, body) = switch (task.status) {
+      DriverTaskStatus.onTheWay => (
+          '$first is on the way',
+          forReturn ? 'Your driver is coming to collect the car.' : 'Your driver is bringing the car to you.',
+        ),
+      DriverTaskStatus.arrived => (
+          '$first has arrived',
+          forReturn ? 'Meet your driver to hand the car back.' : 'Meet your driver to check the car and get your pickup code.',
+        ),
+      _ => (
+          '$first is your driver',
+          forReturn ? 'The partner has sent $first to collect the car.' : 'The partner has sent $first with the car.',
+        ),
+    };
+    return VelixBanner(
+      tone: task.status == DriverTaskStatus.arrived ? BannerTone.success : BannerTone.neutral,
+      icon: Icons.badge_outlined,
+      title: title,
+      body: body,
     );
   }
 }

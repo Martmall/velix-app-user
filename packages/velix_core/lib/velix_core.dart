@@ -22,6 +22,7 @@ export 'models/chat_model.dart';
 export 'models/support_ticket_model.dart';
 export 'models/dispute_model.dart';
 export 'models/pickup_model.dart';
+export 'models/driver_task_model.dart';
 
 // Services
 export 'services/pricing_service.dart';
@@ -35,6 +36,7 @@ export 'data_sources/remote/payment_remote_data_source.dart';
 export 'data_sources/remote/support_remote_data_source.dart';
 export 'data_sources/remote/verification_remote_data_source.dart';
 export 'data_sources/remote/pickup_remote_data_source.dart';
+export 'data_sources/remote/driver_remote_data_source.dart';
 export 'repositories/auth_repository.dart';
 export 'repositories/vehicle_repository.dart';
 export 'repositories/booking_repository.dart';
@@ -42,6 +44,7 @@ export 'repositories/fleet_repository.dart';
 export 'repositories/payment_repository.dart';
 export 'repositories/support_repository.dart';
 export 'repositories/pickup_repository.dart';
+export 'repositories/driver_repository.dart';
 
 // Shared Components
 export 'shared_components/buttons/primary_button.dart';
@@ -66,6 +69,7 @@ export 'shared_components/payments/flutterwave_checkout_screen.dart';
 export 'shared_components/ticket/claim_ticket.dart';
 export 'shared_components/time/countdown.dart';
 export 'shared_components/pickup/pickup_widgets.dart';
+export 'shared_components/handover/handover_screen.dart';
 export 'shared_components/kit/velix_buttons.dart';
 export 'shared_components/kit/velix_cars.dart';
 export 'shared_components/kit/velix_fields.dart';
