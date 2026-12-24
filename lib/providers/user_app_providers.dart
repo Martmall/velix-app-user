@@ -8,6 +8,13 @@ final vehicleRepositoryProvider = Provider<IVehicleRepository>((ref) => RemoteVe
 final bookingRepositoryProvider = Provider<IBookingRepository>((ref) => RemoteBookingRepository());
 final paymentRepositoryProvider = Provider<IPaymentRepository>((ref) => RemotePaymentRepository());
 
+final driverRepositoryProvider = Provider<IDriverRepository>((ref) => RemoteDriverRepository());
+
+/// The booking's driver jobs, when the partner has sent a driver (velix-web driver-tasks).
+final bookingDriverTasksProvider = FutureProvider.autoDispose.family<List<DriverTask>, String>(
+  (ref, bookingId) => ref.watch(driverRepositoryProvider).forBooking(bookingId),
+);
+
 /// Whether the booking page offers the staging test payment (AppConfig.testPaymentsShown).
 final testPaymentsShownProvider = Provider<bool>((ref) => AppConfig.testPaymentsShown);
 final supportRepositoryProvider = Provider<ISupportRepository>((ref) => RemoteSupportRepository());

@@ -9,7 +9,7 @@ import 'package:velix_user/core/routing/routes.dart';
 import 'package:velix_user/features/bookings/user_booking_detail_screen.dart';
 import 'package:velix_user/providers/user_app_providers.dart';
 
-BookingModel booking(BookingStatus status, {DateTime? paymentDueAt, DateTime? partnerRespondBy}) => BookingModel(
+BookingModel booking(BookingStatus status, {DateTime? paymentDueAt, DateTime? partnerRespondBy, String? driverId}) => BookingModel(
       id: 'cmwp47c5u000ef5kcc07lvxat',
       carId: 'veh_1',
       carName: 'Nissan Juke 2023',
@@ -30,6 +30,7 @@ BookingModel booking(BookingStatus status, {DateTime? paymentDueAt, DateTime? pa
       dailyRate: 30000,
       paymentDueAt: paymentDueAt,
       partnerRespondBy: partnerRespondBy,
+      driverId: driverId,
     );
 
 class _TestPayments implements IPaymentRepository {
@@ -44,7 +45,7 @@ class _TestPayments implements IPaymentRepository {
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
 }
 
-Future<void> pump(WidgetTester tester, BookingModel b, {bool testPayments = false, IPaymentRepository? payments}) async {
+Future<void> pump(WidgetTester tester, BookingModel b, {bool testPayments = false, IPaymentRepository? payments, List<DriverTask>? driverTasks}) async {
   final router = GoRouter(
     initialLocation: AppRoutes.myBookings,
     routes: [
@@ -73,6 +74,7 @@ Future<void> pump(WidgetTester tester, BookingModel b, {bool testPayments = fals
         bookingDetailProvider.overrideWith((ref, id) => Stream.value(b)),
         testPaymentsShownProvider.overrideWithValue(testPayments),
         if (payments != null) paymentRepositoryProvider.overrideWithValue(payments),
+        if (driverTasks != null) bookingDriverTasksProvider.overrideWith((ref, id) async => driverTasks),
       ],
       child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
     ),
@@ -121,6 +123,37 @@ void main() {
   testWidgets('staging builds: no test payment once the booking is confirmed', (tester) async {
     await pump(tester, booking(BookingStatus.confirmed), testPayments: true);
     expect(find.textContaining('Test payment'), findsNothing);
+  });
+
+  DriverTask driverTask(String kind, String status) => DriverTask.fromJson({
+        'id': 'dt_$kind',
+        'kind': kind,
+        'status': status,
+        'dueAt': '2027-09-14T09:00:00.000Z',
+        'driver': {'id': 'drv_1', 'firstName': 'Tunde', 'lastName': 'Bello'},
+        'booking': {'id': 'cmwp47c5u000ef5kcc07lvxat', 'status': 'CONFIRMED', 'vehicle': {'title': 'Nissan Juke'}},
+      });
+
+  testWidgets('a driver bringing the car: who, and that they are on the way', (tester) async {
+    await pump(tester, booking(BookingStatus.confirmed, driverId: 'drv_1'),
+        driverTasks: [driverTask('PICKUP', 'ON_THE_WAY'), driverTask('RETURN', 'ASSIGNED')]);
+    await tester.pump();
+    expect(find.text('Tunde is on the way'), findsOneWidget);
+    expect(find.text('Your driver is bringing the car to you.'), findsOneWidget);
+  });
+
+  testWidgets('during the trip it is about the return', (tester) async {
+    await pump(tester, booking(BookingStatus.active, driverId: 'drv_1'),
+        driverTasks: [driverTask('PICKUP', 'DONE'), driverTask('RETURN', 'ARRIVED')]);
+    await tester.pump();
+    expect(find.text('Tunde has arrived'), findsOneWidget);
+    expect(find.text('Meet your driver to hand the car back.'), findsOneWidget);
+  });
+
+  testWidgets('no driver: no driver banner', (tester) async {
+    await pump(tester, booking(BookingStatus.confirmed), driverTasks: [driverTask('PICKUP', 'ON_THE_WAY')]);
+    await tester.pump();
+    expect(find.textContaining('Tunde'), findsNothing);
   });
 
   testWidgets('a lapsed hold hides Pay even before the server catches up', (tester) async {
