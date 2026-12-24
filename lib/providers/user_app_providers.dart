@@ -63,10 +63,17 @@ class AuthNotifier extends StateNotifier<AuthState> {
     super.dispose();
   }
 
+  /// A partner's driver account is limited to the Velix Driver app (the server refuses it
+  /// everything here), so it's stopped at sign-in with a message saying where to go.
+  static const driverAccountMessage =
+      'This is a driver account. Use the VELIX Driver app to see your jobs. To rent a car, sign in with your own account.';
+
   Future<void> _init() async {
     try {
       final currentUser = await _repository.getCurrentUser();
-      if (currentUser != null) {
+      if (currentUser != null && currentUser.role == UserRole.driver) {
+        await _repository.signOut();
+      } else if (currentUser != null) {
         state = state.copyWith(user: currentUser, isAuthenticated: true);
       }
     } catch (_) {
@@ -78,6 +85,11 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = state.copyWith(isLoading: true, error: null);
     try {
       final user = await call();
+      if (user.role == UserRole.driver) {
+        await _repository.signOut();
+        state = state.copyWith(isLoading: false, error: driverAccountMessage);
+        return false;
+      }
       state = state.copyWith(user: user, isLoading: false, isAuthenticated: true);
       return true;
     } catch (e) {

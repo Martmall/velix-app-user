@@ -1,4 +1,5 @@
-enum UserRole { user, partner, admin }
+/// [driver]: a partner's driver, invited by email; limited to the Velix Driver app.
+enum UserRole { user, partner, admin, driver }
 
 class UserModel {
   final String id;
@@ -67,6 +68,8 @@ class UserModel {
       parsedRole = UserRole.admin;
     } else if (userType == 'PROVIDER' || userType == 'PARTNER' || userType == 'STAFF') {
       parsedRole = UserRole.partner;
+    } else if (userType == 'DRIVER') {
+      parsedRole = UserRole.driver;
     }
 
     final avatar = json['avatarUrl'] ?? json['avatar_url'] ?? json['avatar'] ?? json['profile_image'];
@@ -112,7 +115,12 @@ class UserModel {
       'phone_number': phone,
       'avatarUrl': avatarUrl,
       'avatar_url': avatarUrl,
-      'role': role == UserRole.admin ? 'admin' : (role == UserRole.partner ? 'partner' : 'user'),
+      'role': switch (role) {
+        UserRole.admin => 'admin',
+        UserRole.partner => 'partner',
+        UserRole.driver => 'driver',
+        UserRole.user => 'user',
+      },
       'isVerified': isVerified,
       'is_verified': isVerified,
       'licenseNumber': licenseNumber,
