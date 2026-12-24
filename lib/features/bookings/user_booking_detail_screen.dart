@@ -60,6 +60,26 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
     }
   }
 
+  /// Staging only: the server marks the booking paid with no money moving, so pickup and return
+  /// can be tested without a card. Hidden in release builds; refused by a server without the switch.
+  Future<void> _testPay(BookingModel b) async {
+    setState(() => _busy = true);
+    try {
+      final outcome = await ref.read(paymentRepositoryProvider).payBookingForTesting(b.id);
+      if (!mounted) return;
+      if (outcome == PaymentOutcome.paid) {
+        VelixToast.showSuccess(context, 'Test payment done. No money moved. Your booking is confirmed.');
+      } else {
+        VelixToast.showInfo(context, "The test payment hasn't gone through yet. Pull down to refresh.");
+      }
+    } catch (e) {
+      if (mounted) VelixToast.showError(context, ApiClient.parseErrorMessage(e));
+    } finally {
+      _refresh();
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _cancel(BookingModel b) async {
     final repo = ref.read(bookingRepositoryProvider);
     CancellationQuote? quote;
@@ -172,7 +192,25 @@ class _UserBookingDetailScreenState extends ConsumerState<UserBookingDetailScree
       case BookingStatus.awaitingPayment:
         final open = b.paymentDueAt == null || b.paymentDueAt!.isAfter(DateTime.now());
         if (!open) return null;
-        return VelixDockButton(label: 'Pay ${formatNaira(b.totalPrice)}', busy: _busy, onPressed: () => _pay(b));
+        final pay = VelixDockButton(label: 'Pay ${formatNaira(b.totalPrice)}', busy: _busy, onPressed: () => _pay(b));
+        if (!ref.watch(testPaymentsShownProvider)) return pay;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ColoredBox(
+              color: Theme.of(context).colorScheme.surface,
+              child: SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.science_outlined, size: 18),
+                  label: const Text('Test payment (staging, no charge)'),
+                  onPressed: _busy ? null : () => _testPay(b),
+                ),
+              ),
+            ),
+            pay,
+          ],
+        );
       case BookingStatus.active:
         // Back from the return comes here; the booking is refetched when it completes.
         return VelixDockButton(label: 'Return the car', onPressed: () => context.push(AppRoutes.returnFor(b.id)));

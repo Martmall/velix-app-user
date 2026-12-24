@@ -88,6 +88,13 @@ class PaymentRemoteDataSource {
     return _outcome(ApiClient.objectFrom(response.data)['status']);
   }
 
+  /// Staging only: pays the booking with no money moving (POST .../test-pay). The server answers
+  /// 404 where its test payment switch is off.
+  Future<PaymentOutcome> payBookingForTesting(String bookingId) async {
+    final response = await _apiClient.post('/payments/bookings/$bookingId/test-pay', data: {});
+    return _outcome(ApiClient.objectFrom(response.data)['status']);
+  }
+
   Future<CheckoutSession> initiateWalletFunding(double amount) async {
     final response = await _apiClient.post('/wallet/funding/initiate', data: {'amount': amount});
     final data = ApiClient.objectFrom(response.data);

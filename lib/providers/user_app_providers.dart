@@ -7,6 +7,9 @@ final authRepositoryProvider = Provider<IAuthRepository>((ref) => RemoteAuthRepo
 final vehicleRepositoryProvider = Provider<IVehicleRepository>((ref) => RemoteVehicleRepository());
 final bookingRepositoryProvider = Provider<IBookingRepository>((ref) => RemoteBookingRepository());
 final paymentRepositoryProvider = Provider<IPaymentRepository>((ref) => RemotePaymentRepository());
+
+/// Whether the booking page offers the staging test payment (AppConfig.testPaymentsShown).
+final testPaymentsShownProvider = Provider<bool>((ref) => AppConfig.testPaymentsShown);
 final supportRepositoryProvider = Provider<ISupportRepository>((ref) => RemoteSupportRepository());
 final pickupRepositoryProvider = Provider<IPickupRepository>((ref) => RemotePickupRepository());
 final returnRepositoryProvider = Provider<IReturnRepository>((ref) => RemoteReturnRepository());

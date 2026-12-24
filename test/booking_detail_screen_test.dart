@@ -32,7 +32,19 @@ BookingModel booking(BookingStatus status, {DateTime? paymentDueAt, DateTime? pa
       partnerRespondBy: partnerRespondBy,
     );
 
-Future<void> pump(WidgetTester tester, BookingModel b) async {
+class _TestPayments implements IPaymentRepository {
+  final List<String> paid = [];
+  @override
+  Future<PaymentOutcome> payBookingForTesting(String bookingId) async {
+    paid.add(bookingId);
+    return PaymentOutcome.paid;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError('${invocation.memberName}');
+}
+
+Future<void> pump(WidgetTester tester, BookingModel b, {bool testPayments = false, IPaymentRepository? payments}) async {
   final router = GoRouter(
     initialLocation: AppRoutes.myBookings,
     routes: [
@@ -57,7 +69,11 @@ Future<void> pump(WidgetTester tester, BookingModel b) async {
   );
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [bookingDetailProvider.overrideWith((ref, id) => Stream.value(b))],
+      overrides: [
+        bookingDetailProvider.overrideWith((ref, id) => Stream.value(b)),
+        testPaymentsShownProvider.overrideWithValue(testPayments),
+        if (payments != null) paymentRepositoryProvider.overrideWithValue(payments),
+      ],
       child: MaterialApp.router(theme: AppTheme.lightTheme, routerConfig: router),
     ),
   );
@@ -83,6 +99,28 @@ void main() {
     expect(find.text('Pay ₦35,475'), findsOneWidget);
     expect(find.textContaining(RegExp(r'^1[12]:\d\d$')), findsOneWidget); // mm:ss
     expect(find.text('₦35,475'), findsOneWidget); // the ticket total matches the button
+  });
+
+  testWidgets('release builds: no test payment button', (tester) async {
+    await pump(tester, booking(BookingStatus.awaitingPayment, paymentDueAt: DateTime.now().add(const Duration(minutes: 12))));
+    expect(find.textContaining('Test payment'), findsNothing);
+  });
+
+  testWidgets('staging builds: the test payment pays this booking, the real Pay stays', (tester) async {
+    final payments = _TestPayments();
+    await pump(tester, booking(BookingStatus.awaitingPayment, paymentDueAt: DateTime.now().add(const Duration(minutes: 12))),
+        testPayments: true, payments: payments);
+    expect(find.text('Pay ₦35,475'), findsOneWidget);
+    await tester.tap(find.text('Test payment (staging, no charge)'));
+    await tester.pump();
+    expect(payments.paid, ['cmwp47c5u000ef5kcc07lvxat']);
+    expect(find.textContaining('Test payment done'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets('staging builds: no test payment once the booking is confirmed', (tester) async {
+    await pump(tester, booking(BookingStatus.confirmed), testPayments: true);
+    expect(find.textContaining('Test payment'), findsNothing);
   });
 
   testWidgets('a lapsed hold hides Pay even before the server catches up', (tester) async {
