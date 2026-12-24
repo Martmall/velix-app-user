@@ -158,3 +158,50 @@ class DriverProfile {
     );
   }
 }
+
+/// One of the partner's own drivers (GET /drivers), as the assign sheet lists them.
+class PartnerDriver {
+  final String id;
+  final String firstName;
+  final String lastName;
+  final String? phone;
+  final DateTime? licenseExpiry;
+
+  /// Whether they've accepted the invitation, so they'll see the job in the Velix Driver app.
+  final bool hasAccount;
+
+  const PartnerDriver({required this.id, required this.firstName, required this.lastName, this.phone, this.licenseExpiry, this.hasAccount = false});
+
+  String get fullName => '$firstName $lastName'.trim();
+
+  bool get licenceValid => licenseExpiry == null || licenseExpiry!.isAfter(DateTime.now());
+
+  factory PartnerDriver.fromJson(Map<String, dynamic> j) => PartnerDriver(
+        id: '${j['id']}',
+        firstName: '${j['firstName'] ?? ''}',
+        lastName: '${j['lastName'] ?? ''}',
+        phone: _text(j['phone']),
+        licenseExpiry: _date(j['licenseExpiry']),
+        hasAccount: _text(j['userId']) != null,
+      );
+}
+
+/// What a partner sees about a booking's driver: the open task for the handover that's next.
+extension BookingDriverTasks on List<DriverTask> {
+  DriverTask? openFor({required bool isReturn}) {
+    for (final t in this) {
+      if (t.isOpen && t.isReturn == isReturn) return t;
+    }
+    return null;
+  }
+}
+
+/// Words for a driver's progress, used by the partner and customer apps.
+String driverStepLabel(DriverTaskStatus s) => switch (s) {
+      DriverTaskStatus.assigned => 'Assigned',
+      DriverTaskStatus.accepted => 'Accepted',
+      DriverTaskStatus.onTheWay => 'On the way',
+      DriverTaskStatus.arrived => 'Arrived',
+      DriverTaskStatus.done => 'Done',
+      DriverTaskStatus.cancelled => 'Removed',
+    };

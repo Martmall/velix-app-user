@@ -65,4 +65,22 @@ void main() {
     expect(p.fullName, 'Tunde Bello');
     expect(p.partnerName, 'Lekki Prestige Motors');
   });
+
+  test('a partner driver: account and licence', () {
+    final d = PartnerDriver.fromJson({'id': 'drv_1', 'firstName': 'Tunde', 'lastName': 'Bello', 'userId': 'u1', 'licenseExpiry': '2031-01-01T00:00:00.000Z'});
+    expect(d.fullName, 'Tunde Bello');
+    expect(d.hasAccount, isTrue);
+    expect(d.licenceValid, isTrue);
+    expect(PartnerDriver.fromJson({'id': 'drv_2', 'firstName': 'A', 'lastName': 'B', 'userId': null}).hasAccount, isFalse);
+  });
+
+  test("the partner sees the open task for the handover that's next", () {
+    final tasks = [
+      DriverTask.fromJson(job(status: 'DONE')),
+      DriverTask.fromJson({...job(kind: 'RETURN', status: 'ON_THE_WAY', bookingStatus: 'ACTIVE'), 'id': 'dt_2'}),
+    ];
+    expect(tasks.openFor(isReturn: false), isNull);
+    expect(tasks.openFor(isReturn: true)?.id, 'dt_2');
+    expect(driverStepLabel(DriverTaskStatus.onTheWay), 'On the way');
+  });
 }

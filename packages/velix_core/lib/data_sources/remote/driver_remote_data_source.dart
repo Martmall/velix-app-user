@@ -25,6 +25,17 @@ class DriverRemoteDataSource {
     return ApiClient.listFrom(response.data).map(DriverTask.fromJson).toList();
   }
 
+  /// The partner's own active drivers, to choose from when assigning.
+  Future<List<PartnerDriver>> partnerDrivers() async {
+    final response = await _apiClient.get('/drivers', queryParameters: {'status': 'ACTIVE', 'per_page': 100});
+    return ApiClient.listFrom(response.data).map(PartnerDriver.fromJson).toList();
+  }
+
+  Future<List<DriverTask>> assign(String bookingId, String driverId) async {
+    final response = await _apiClient.post('/bookings/$bookingId/assign-driver', data: {'driverId': driverId});
+    return ApiClient.listFrom(response.data).map(DriverTask.fromJson).toList();
+  }
+
   Future<List<DriverTask>> unassign(String bookingId, {String? reason}) async {
     final response = await _apiClient.post('/bookings/$bookingId/unassign-driver', data: {'reason': reason});
     return ApiClient.listFrom(response.data).map(DriverTask.fromJson).toList();
